@@ -6,7 +6,7 @@
 
 ![platform](https://img.shields.io/badge/platforme-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 ![version](https://img.shields.io/badge/versiune-1.7.4-green)
-![license](https://img.shields.io/badge/licență-gratuită-brightgreen)
+![license](https://img.shields.io/badge/licență-GPL--3.0-brightgreen)
 
 > **Gratuit. Fără cont. Fără abonament. Funcționează și fără internet** — toate imnurile și Biblia sunt incluse în aplicație.
 
@@ -254,6 +254,10 @@ La video: `Spațiu` pornește și oprește, `←` `→` sar 5 secunde (30 cu `Sh
 Organizație: **[AdventTools](https://github.com/AdventTools)**
 
 Biblia Cornilescu — text în domeniu public.
+
+### Licență
+
+Codul aplicației este liber, sub licența [GNU GPL 3.0](LICENSE): îl poți folosi, studia, modifica și redistribui, cu condiția ca orice versiune publicată pe baza lui să rămână tot liberă, sub aceeași licență, și să păstreze numele autorilor. Licența acoperă doar codul. Textele imnurilor, înregistrările de acompaniament și textele Bibliei au drepturile lor separate.
 
 ---
 
