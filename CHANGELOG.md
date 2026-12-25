@@ -16,7 +16,7 @@
 
 ## Nepublicat
 
-_(nimic încă)_
+- Un imn trimis autorilor care ajunsese deja la ei nu mai e trimis încă o dată când serverul pierde altul din același lot; nici imnurile fără text nu mai pleacă.
 
 ---
 

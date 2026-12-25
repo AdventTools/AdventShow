@@ -605,7 +605,12 @@ export async function maybeSendContributions(deps: ContribDeps): Promise<void> {
     deps.log(`[Contrib] ${preMari.length} imnuri peste ${MAX_PROPOSAL_BYTES / 1024} KB, netrimise:`
       + ` ${preMari.map(c => c.key).join(', ')}`);
   }
-  const fresh = deTrimis.filter(c => !preMari.includes(c)).slice(0, MAX_HYMNS_PER_SUBMISSION);
+  // Fără niciun rând de text, hub-ul îl sare de fiecare dată: ar pleca zilnic la nesfârșit.
+  const goale = deTrimis.filter(c => c.content.sections.every(sec => sec.text.trim() === ''));
+  if (goale.length > 0) {
+    deps.log(`[Contrib] ${goale.length} imnuri fără text, netrimise: ${goale.map(c => c.key).join(', ')}`);
+  }
+  const fresh = deTrimis.filter(c => !preMari.includes(c) && !goale.includes(c)).slice(0, MAX_HYMNS_PER_SUBMISSION);
 
   if (fresh.length === 0) {
     deps.patchSettings({ contribLastCheckAt: new Date().toISOString() });
@@ -621,24 +626,27 @@ export async function maybeSendContributions(deps: ContribDeps): Promise<void> {
   }
 
   // Serverul spune câte a ținut (noi + deja cunoscute). Mai puține decât am trimis =
-  // a sărit ceva, fără să spună ce; nu marcăm nimic și retrimitem mâine — hash-ul
-  // face retrimiterea inofensivă pe server.
+  // a sărit ceva, fără să spună ce. Retrimis întreg, fiecare imn pe care îl știa deja
+  // ar primi încă un vot (hangar, #402), deci întrebăm `do=status` care îi sunt
+  // cunoscute: acelea se marchează trimise, restul pleacă mâine.
+  let ajunse = fresh;
   if (res.stored + res.duplicates < fresh.length) {
+    const verdicte = await fetchProposalVerdicts(deps, fresh.map(c => c.hash));
+    const cunoscute = new Set((verdicte ?? []).map(v => v.hash));
+    ajunse = fresh.filter(c => cunoscute.has(c.hash));
     deps.log(`[Contrib] hub-ul a ținut ${res.stored + res.duplicates} din ${fresh.length} propuneri;`
-      + ' nimic marcat ca trimis, reîncerc mâine');
-    deps.patchSettings({ contribLastCheckAt: new Date().toISOString() });
-    return;
+      + ` ${ajunse.length} confirmate de do=status, restul reîncerc mâine`);
   }
 
   // Lista locală de hash-uri rămâne, dar acum doar ca să nu mai batem drumul
   // degeaba — protecția reală împotriva duplicatelor e pe server.
   const newHashes = { ...sentHashes };
-  for (const c of fresh) newHashes[c.key] = c.hash;
+  for (const c of ajunse) newHashes[c.key] = c.hash;
   deps.patchSettings({
     contribSentHashes: newHashes,
     contribLastCheckAt: new Date().toISOString(),
   });
-  deps.log(`[Contrib] trimise ${fresh.length} propuneri: ${res.stored} noi,`
+  deps.log(`[Contrib] trimise ${ajunse.length} propuneri: ${res.stored} noi,`
     + ` ${res.duplicates} deja cunoscute (carantină ${QUARANTINE_HOURS} ore)`);
 }
 
