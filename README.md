@@ -5,7 +5,7 @@
 **AdventShow** este aplicația de proiecție gândită pentru slujbe, Școala de Sabat, întâlniri de tineret și orice eveniment din biserică. Pornește pe al doilea ecran (proiector sau televizor), iar tu controlezi tot de pe laptop. Totul e deja înăuntru: **Biblia Cornilescu completă** (66 cărți, 31.102 versete), Biblia în engleză (World English Bible) și **1.345 de imnuri și cântări** din șapte colecții.
 
 ![platform](https://img.shields.io/badge/platforme-Windows%20%7C%20macOS%20%7C%20Linux-blue)
-![version](https://img.shields.io/badge/versiune-1.7.4-green)
+![version](https://img.shields.io/badge/versiune-1.8.0-green)
 ![license](https://img.shields.io/badge/licență-GPL--3.0-brightgreen)
 
 > **Gratuit. Fără cont. Fără abonament. Funcționează și fără internet** — toate imnurile și Biblia sunt incluse în aplicație.
