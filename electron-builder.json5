@@ -137,6 +137,11 @@
     // director plat — două release-uri cu „AdventShow-Setup.exe" s-ar suprascrie.
     "artifactName": "AdventShow-Setup-${version}.${ext}",
     "signtoolOptions": {
+      // Numele (CN) din certificatul Azure Trusted Signing. Semnăm printr-un script, deci
+      // electron-builder nu-l poate citi singur: fără el, app-update.yml nu are
+      // publisherName, iar electron-updater instalează actualizarea fără să-i verifice
+      // semnătura (verificat pe 1.7.4). Cu el, un installer nesemnat de noi e refuzat.
+      "publisherName": ["SCIT TEHNOLOGY SRL"],
       "sign": "./scripts/sign-windows.cjs",
       "signingHashAlgorithms": ["sha256"]
     }

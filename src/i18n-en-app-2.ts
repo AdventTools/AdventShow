@@ -381,6 +381,7 @@ export const EN_APP_2: Record<string, string> = {
     'Nu am putut aplica alegerea.': "Couldn't apply your choice.",
     'De ales': 'To choose',
     'Corectura ta': 'Your correction',
+    'Imnul tău': 'Your hymn',
     'De citit': 'To review',
     'Ai de ales între varianta ta și cea oficială: vezi caseta din stânga.': 'Choose between your version and the official one: see the box on the left.',
     'Unealta de descărcare de pe YouTube e veche': 'The YouTube download tool is old',
@@ -408,8 +409,8 @@ export const EN_APP_2: Record<string, string> = {
         'We replaced your version because the official text was wrong. We kept yours — you can put it back any time.',
     'Pune la loc varianta mea': 'Put my version back',
     'E în regulă': "It's fine",
-    'Imnul tău a intrat în colecția oficială, la {unde}, cu exact textul pe care l-ai trimis. Copia din „{cat}” era identică, așa că am șters-o, ca să nu-l ai de două ori.':
-        'Your hymn made it into the official collection, at {unde}, with exactly the text you sent. The copy in "{cat}" was identical, so we removed it, so you wouldn\'t have it twice.',
+    'Imnul „{titlu}” e acum în colecția oficială: îl găsești la {unde}. Ca să nu-l ai de două ori, am șters copia din „{cat}”. Dacă vrei textul tău, îl poți modifica acolo, pe calculatorul tău.':
+        'The hymn "{titlu}" is now in the official collection: you will find it at {unde}. So you would not have it twice, we removed the copy from "{cat}". If you want your own text, you can edit it there, on your computer.',
     'Am înțeles': 'Got it',
     'Modificarea ta a fost preluată în versiunea oficială.': 'Your change was adopted into the official version.',
     'Modificarea ta nu a fost preluată în versiunea oficială.': 'Your change was not adopted into the official version.',

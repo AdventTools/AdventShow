@@ -62,10 +62,7 @@ echo "   ✓ SSH OK"
 echo ""
 echo "📦 Sync sursă pe VM..."
 TAR="/tmp/_adventshow_src_${VERSION}.tar.gz"
-COPYFILE_DISABLE=1 tar --exclude=node_modules --exclude=dist --exclude=dist-electron \
-    --exclude=release --exclude=.git --exclude='._*' --exclude='*.log' \
-    --exclude=analyze_pptx.mjs --exclude=pptx-example --exclude=tmp --exclude=.venv \
-    -czf "$TAR" .
+pack_sources "$TAR" || { echo "❌ arhiva sursei a eșuat"; exit 1; }
 
 ssh "${WIN_SSH_OPTS[@]}" "$WIN_HOST" "if not exist ${WIN_REPO} mkdir ${WIN_REPO}" 2>/dev/null
 ssh "${WIN_SSH_OPTS[@]}" "$WIN_HOST" "if not exist ${WIN_PROJECT} mkdir ${WIN_PROJECT}" 2>/dev/null

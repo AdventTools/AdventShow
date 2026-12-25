@@ -6487,8 +6487,8 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
                 : t('Am înlocuit varianta ta pentru că textul oficial era greșit. Ți-am păstrat-o — o poți pune la loc oricând.'))
         : curent.fel === 'verdict'
             ? (curent.d.autoCleaned && curent.d.publishedAs
-                ? t('Imnul tău a intrat în colecția oficială, la {unde}, cu exact textul pe care l-ai trimis. Copia din „{cat}” era identică, așa că am șters-o, ca să nu-l ai de două ori.',
-                    { unde: `${curent.d.publishedAs.category} #${curent.d.publishedAs.number}`, cat: curent.d.category })
+                ? t('Imnul „{titlu}” e acum în colecția oficială: îl găsești la {unde}. Ca să nu-l ai de două ori, am șters copia din „{cat}”. Dacă vrei textul tău, îl poți modifica acolo, pe calculatorul tău.',
+                    { titlu: curent.d.title, unde: `${curent.d.publishedAs.category} #${curent.d.publishedAs.number}`, cat: curent.d.category })
                 : curent.d.note || (curent.d.status === 'accepted'
                     ? t('Modificarea ta a fost preluată în versiunea oficială.')
                     : t('Modificarea ta nu a fost preluată în versiunea oficială.')))
@@ -6510,7 +6510,7 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
     const eticheta = {
         alegere: { icon: <AlertCircle className="icon-xs" />, text: t('De ales') },
         raspuns: { icon: <Mail className="icon-xs" />, text: t('Răspuns AdventShow') },
-        verdict: { icon: <Edit3 className="icon-xs" />, text: t('Corectura ta') },
+        verdict: { icon: <Edit3 className="icon-xs" />, text: curent.fel === 'verdict' && curent.d.fel === 'imn' ? t('Imnul tău') : t('Corectura ta') },
         anunt: { icon: <Sparkles className="icon-xs" />, text: t('Noutate') },
         powerpoint: { icon: <Upload className="icon-xs" />, text: t('De citit') },
     }[curent.fel];

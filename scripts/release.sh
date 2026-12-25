@@ -89,10 +89,14 @@ fail() { echo "   ✗ $1"; exit 1; }
 ok()   { echo "   ✓ $1"; }
 
 # retry <nume> <max> <pauză> -- cmd...
+# Codul 120 (hub-push) = refuz definitiv: aceeași comandă ar fi refuzată la fel, deci
+# nu se reîncearcă; mesajul serverului a fost deja afișat de unealtă.
 retry() {
   local name="$1" max="$2" pause="$3"; shift 3; [ "$1" = "--" ] && shift
-  local n=0
+  local n=0 rc
   until "$@"; do
+    rc=$?
+    if [ "$rc" -eq 120 ]; then log "✗ ${name}: refuz definitiv (cod 120), nu reîncerc"; return 120; fi
     n=$((n+1))
     if [ "$n" -ge "$max" ]; then log "✗ ${name}: eșuat după ${max} încercări"; return 1; fi
     log "  …${name}: încercarea ${n}/${max} a eșuat, reîncerc în ${pause}s"
@@ -176,7 +180,10 @@ mkdir -p "$STATE_ROOT"
 # Marcajul de „terminat" e cel scris de ULTIMUL pas — `gh.done`. (A fost `ci.done`
 # până când pașii 10-11 au devenit „upload în hangar" + „tag pe GitHub"; condiția
 # rămăsese pe numele vechi, deci orice release nou reintra în cel precedent.)
-if [ -f "$STATE_ROOT/${OLD_VERSION}/bump.done" ] && [ ! -f "$STATE_ROOT/${OLD_VERSION}/gh.done" ]; then
+# O versiune `abandonat` (fișiere urcate în hangar din alt cod, vezi `verifica_urcarea`)
+# nu se mai reia: rularea următoare trece la numărul următor.
+if [ -f "$STATE_ROOT/${OLD_VERSION}/bump.done" ] && [ ! -f "$STATE_ROOT/${OLD_VERSION}/gh.done" ] \
+   && [ ! -f "$STATE_ROOT/${OLD_VERSION}/abandonat" ]; then
     NEW_VERSION="$OLD_VERSION"
 else
     NEW_VERSION="$CANDIDATE_VERSION"
@@ -241,6 +248,21 @@ step_done() {
 }
 
 log "Amprenta codului: ${FP:0:12}  (commit $(git rev-parse --short HEAD))"
+
+# Hangarul nu primește sub același nume un fișier diferit de cel urcat deja. Deci, odată
+# ce o versiune a urcat ceva (`hangar-urcat.fp` = amprenta codului de atunci), reluarea
+# ei e permisă doar din același cod: o rețea căzută se reia gratuit, dar cod nou
+# înseamnă număr nou. Versiunea veche se marchează `abandonat` și rămâne în hangar în
+# staging, cu ce apucase să urce (o treci pe `archived` din interfață).
+verifica_urcarea() {
+  local urcat
+  [ -f "$STATE/hangar-urcat.fp" ] || return 0
+  urcat=$(tr -d '[:space:]' < "$STATE/hangar-urcat.fp")
+  [ "$urcat" = "$FP" ] && return 0
+  : > "$STATE/abandonat"
+  fail "v${NEW_VERSION} are deja fișiere în hangar, urcate din alt cod (${urcat:0:12}, acum ${FP:0:12}). Hangarul nu le primește înlocuite. v${NEW_VERSION} rămâne abandonată: treci-o pe archived în hangar și rulează din nou aceeași comandă, care pornește versiunea următoare."
+}
+verifica_urcarea
 
 TAG="v${NEW_VERSION}"
 RELEASE_DIR="release/${NEW_VERSION}"
@@ -399,15 +421,9 @@ done
 if ! step_done winsync; then
   step "5/11 Sync sursă pe VM Windows"
   TAR="/tmp/_adventshow_src_${NEW_VERSION}.tar.gz"
-  COPYFILE_DISABLE=1 tar --exclude=node_modules --exclude=dist --exclude=dist-electron \
-      --exclude=release --exclude=.git --exclude='._*' --exclude='*.log' \
-      --exclude=analyze_pptx.mjs --exclude=pptx-example --exclude=tmp --exclude=.venv \
-      --exclude=scripts/.release-state \
-      --exclude=./docs \
-      -czf "$TAR" .
-  # docs/ e local (gitignored) și nu trebuie la build: ținea documentația internă și,
-  # din 2026-11-07, cele 922 de înregistrări ale detectorului (3,4 GB) — arhiva urcase
-  # la 2,9 GB în loc de ~9 MB.
+  # Doar fișierele din repo (`pack_sources`, scripts/vm-node.sh): docs/ (3,4 GB de
+  # înregistrări din 2026-11-07), signing.env și notele locale nu pleacă pe VM.
+  pack_sources "$TAR" || fail "arhiva sursei pentru VM"
   log "tar: $(du -h "$TAR" | cut -f1)"
   retry "ssh mkdir" 40 15 -- ssh "${WIN_SSH_OPTS[@]}" "$WIN_HOST" "if not exist ${WIN_REPO} mkdir ${WIN_REPO}" 2>/dev/null || true
   retry "ssh mkdir proj" 40 15 -- ssh "${WIN_SSH_OPTS[@]}" "$WIN_HOST" "if not exist ${WIN_PROJECT} mkdir ${WIN_PROJECT}" 2>/dev/null || true
@@ -579,15 +595,14 @@ if ! step_done hangar; then
   done
   ok "staged ${#UPLOAD[@]} fișiere (toate cele obligatorii prezente)"
 
-  # Uploaderul oficial al hub-ului: pe bucăți de 1 MB, reluabil — după o cădere de
-  # rețea rulezi aceeași comandă și continuă de unde a rămas.
-  PUSHER="$STAGING/hub-push.mjs"
-  retry "descarc hub-push.mjs" 20 10 -- curl -sfLo "$PUSHER" https://hangar.it4all.ro/hub/tools/hub-push.mjs \
-    || fail "nu pot lua hub-push.mjs de pe hangar"
+  # Uploaderul hub-ului: pe bucăți de 1 MB, reluabil — după o cădere de rețea rulezi
+  # aceeași comandă și continuă de unde a rămas. Copia din repo, citită și verificată
+  # (scripts/hub-push.mjs), nu una descărcată acum: ar rula pe mașina cu cheile de
+  # semnare cod pe care nu l-a citit nimeni. O versiune nouă de la hangar se ia la
+  # mână, se verifică suma dată de hangar, se citește și se comite.
+  PUSHER="$PWD/scripts/hub-push.mjs"
+  [ -f "$PUSHER" ] || fail "lipsește scripts/hub-push.mjs"
 
-  # --url explicit: uploaderul servit de hub are încă în el adresa de dinainte de
-  # mutarea pe hangar.it4all.ro, iar apex-ul nu mai are /hub — postarea acolo se
-  # întoarce cu pagina de eroare a panoului, nu cu JSON.
   # Note de versiune pentru pagina publică de descărcare. Fără ele, omul care
   # instalează vede doar un număr și nu știe ce primește.
   #
@@ -612,6 +627,8 @@ if ! step_done hangar; then
       --notes "$NOTES" \
       --project adventshow --version "$NEW_VERSION" "${UPLOAD[@]}"
   }
+  verifica_urcarea
+  [ -f "$STATE/hangar-urcat.fp" ] || printf '%s\n' "$FP" > "$STATE/hangar-urcat.fp"
   retry "upload în hangar" 60 20 -- push_hangar || fail "upload în hangar"
 
   # Verificăm ce a ajuns efectiv, nu ce credem că am trimis.
