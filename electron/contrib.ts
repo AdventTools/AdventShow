@@ -161,10 +161,38 @@ export function syncSeedFromBundle(deps: ContribDeps): void {
       schimbat = true;
     },
   });
+  // Variante oficiale ținute deoparte fără motiv: imnul are deja textul oferit, sau
+  // are chiar textul dat de noi, deci biserica nu are o variantă a ei. Le-a lăsat
+  // 1.7.4 la orice instalare nouă: prima formă a imnurilor noi din Imnuri Speciale,
+  // mai veche decât baza livrată, apărea ca „variantă oficială nouă”.
+  const ota = s.otaApplied ?? {};
+  for (const [key, v] of Object.entries(pending)) {
+    const local = textLocal(key);
+    if (!local) continue;
+    const h = textHash(local);
+    if (h === textHash({ title: v.title, sections: v.sections }) || h === livrat[key] || h === ota[key]) {
+      delete pending[key];
+      schimbat = true;
+      deps.log(`[Contrib] ${key}: varianta oficială ținută deoparte nu mai are ce oferi, scoasă`);
+    }
+  }
   deps.patchSettings({
     seedApplied: livrat,
     ...(schimbat ? { pendingOfficial: pending, seedOffered: offered } : {}),
   });
+}
+
+/** Textul de acum al unui imn din bază, după cheia „categorie|număr”. */
+function textLocal(key: string): HymnContent | null {
+  const category = key.slice(0, key.lastIndexOf('|'));
+  const number = key.slice(key.lastIndexOf('|') + 1);
+  const db = getDb();
+  const row = db.prepare(`SELECT h.id, h.title FROM hymns h JOIN categories c ON c.id = h.category_id
+    WHERE c.name = ? AND h.number = ? LIMIT 1`).get(category, number) as { id: number; title: string } | undefined;
+  if (!row) return null;
+  const sections = db.prepare('SELECT type, text FROM hymn_sections WHERE hymn_id = ? ORDER BY order_index')
+    .all(row.id) as SectionRow[];
+  return { title: row.title, sections };
 }
 
 /**
@@ -333,15 +361,30 @@ export async function applyOtaCorrections(deps: ContribDeps): Promise<void> {
       ).all(user.id) as { type: 'strofa' | 'refren'; text: string; updated_at: string }[];
 
       if (sameContent({ title: user.title, sections: userSections }, { title: entry.title, sections })) {
+        // Are deja textul oficial: o variantă ținută deoparte de o intrare mai veche
+        // (de exemplu prima formă a unui imn nou, corectată apoi) nu mai are ce oferi.
+        // Rămasă, i-ar fi propus să treacă înapoi pe textul vechi.
+        officialNow[key] = textHash({ title: entry.title, sections });
+        delete official[key];
         skipped++;
         continue;
       }
 
+      // Orice text dat de noi contează: corectura precedentă, baza livrată acum, sau
+      // cea scrisă aici de o versiune anterioară. Înainte se compara doar cu prima
+      // găsită, iar un imn adus la zi din baza livrată era luat drept al bisericii.
+      const localHash = textHash({ title: user.title, sections: userSections });
+      const referinte = [officialNow[key], seedHashes.get(key), settings.seedApplied?.[key]].filter(Boolean);
+      const dinTextulNostru = referinte.includes(localHash);
+
       // Intrare nouă pe un număr deja ocupat: nu atingem nimic, nici măcar cu
       // `force`. Ce e acolo e un ALT imn, nu o versiune mai veche a aceluiași —
       // îl reținem deoparte, ca omul să vadă despre ce e vorba și să aleagă el.
+      // Excepție: numărul ține chiar textul dat de noi (o instalare nouă are imnul
+      // din baza livrată, mai nou decât prima lui formă din feed). Atunci nu e un alt
+      // imn și nici o variantă a bisericii, deci nu e nimic de ales.
       if ((entry.only_if_absent || entry.onlyIfAbsent) === true) {
-        official[key] = { seq: entry.seq, title: entry.title, sections, ts };
+        if (!dinTextulNostru) official[key] = { seq: entry.seq, title: entry.title, sections, ts };
         skipped++;
         continue;
       }
@@ -359,12 +402,7 @@ export async function applyOtaCorrections(deps: ContribDeps): Promise<void> {
       // al lui. Înainte îl socoteam „neatins" și îl suprascriam: exact așa ar fi
       // dispărut imnul propriu al unei biserici la prima intrare nouă publicată
       // într-o colecție pe care noi n-o livrasem încă.
-      // Orice text dat de noi contează: corectura precedentă, baza livrată acum, sau
-      // cea scrisă aici de o versiune anterioară. Înainte se compara doar cu prima
-      // găsită, iar un imn adus la zi din baza livrată era luat drept al bisericii.
-      const localHash = textHash({ title: user.title, sections: userSections });
-      const referinte = [officialNow[key], seedHashes.get(key), settings.seedApplied?.[key]].filter(Boolean);
-      const alLui = referinte.length === 0 || !referinte.includes(localHash);
+      const alLui = referinte.length === 0 || !dinTextulNostru;
 
       if (alLui && !entry.force) {
         // Varianta lui rămâne. Dar nu o îngropăm: reținem textul oficial, ca să-l
