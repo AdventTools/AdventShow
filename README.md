@@ -2,7 +2,7 @@
 
 ### Proiectează imnuri, versete și mesaje pe ecranul bisericii — simplu, gratuit, fără internet.
 
-**AdventShow** este aplicația de proiecție gândită pentru slujbe, Școala de Sabat, întâlniri de tineret și orice eveniment din biserică. Pornește pe al doilea ecran (proiector sau televizor), iar tu controlezi tot de pe laptop. Totul e deja înăuntru: **Biblia Cornilescu completă** (66 cărți, 31.102 versete) și **1.324 de imnuri și cântări** din șase colecții.
+**AdventShow** este aplicația de proiecție gândită pentru slujbe, Școala de Sabat, întâlniri de tineret și orice eveniment din biserică. Pornește pe al doilea ecran (proiector sau televizor), iar tu controlezi tot de pe laptop. Totul e deja înăuntru: **Biblia Cornilescu completă** (66 cărți, 31.102 versete), Biblia în engleză (World English Bible) și **1.345 de imnuri și cântări** din șapte colecții.
 
 ![platform](https://img.shields.io/badge/platforme-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 ![version](https://img.shields.io/badge/versiune-1.7.4-green)
@@ -14,15 +14,15 @@
 
 ## ⚡ Pe scurt
 
-- 🎵 **1.324 de imnuri și cântări** — Imnuri Creștine, Licurici, Exploratori, Companioni, Tineret, Amicus
-- 📖 **Biblia Cornilescu** cu căutare rapidă (`ioa 3 16` → Ioan 3:16)
+- 🎵 **1.345 de imnuri și cântări** — Imnuri Creștine, Licurici, Exploratori, Companioni, Tineret, Amicus și Imnuri Speciale
+- 📖 **Biblia Cornilescu** cu căutare rapidă (`ioa 3 16` → Ioan 3:16), plus Biblia în engleză
 - 🎹 **Acompaniament instrumental** pentru fiecare imn din carte — se aude și când nu e nimeni la pian, iar la imnurile pregătite strofele se schimbă singure pe ecran
 - 🖥️ **Proiecție pe al doilea ecran** cu fundal, video și font reglabil
 - 🎬 **Redare video** din fișier sau direct de pe **YouTube**
 - 🕰️ **Ceas** — numărătoare inversă, cronometru și ceas (digital sau analogic) pe proiector
-- 💬 **Realtime** — scrii și apare instant pe ecran; sau deschizi un **PowerPoint** și îl editezi live, în timpul proiecției
+- 💬 **Anunțuri** — scrii și apare instant pe ecran; sau deschizi un **PowerPoint** și îl editezi live, în timpul proiecției
 - 📋 **Șabloane** — ecrane gata făcute (Bun venit, Anunțuri, Pauză…) plus ale tale, păstrate la actualizări
-- 🔐 **Parolă de administrare** — protejează imnurile de modificări accidentale; se recuperează telefonic, direct din aplicație
+- 🔐 **Parolă de administrare** — protejează imnurile de modificări accidentale; dacă o uiți, o recuperezi direct din aplicație
 - 🤝 **Corecturi care circulă** — corecturile tale ajung la autori, corecturile oficiale ajung automat la toată lumea, iar varianta ta nu se pierde niciodată fără să fii întrebat
 - 🔄 **Actualizare automată**, pe canal **stabil** sau **beta** — și niciodată peste o proiecție în curs
 - 🔔 **Un singur loc pentru ce te așteaptă** — răspunsurile autorilor, imnurile aduse din PowerPoint și încă necitite, unealta de YouTube rămasă în urmă
@@ -43,7 +43,7 @@ Apasă pe linkul potrivit calculatorului tău — descărcarea pornește direct:
 > Link-urile duc mereu la ultima versiune. Dacă nu ești sigur ce sistem ai,
 > apasă aici: [descarcă versiunea potrivită](https://hangar.it4all.ro/get/ba3166b608233a30/).
 
-> 💡 La prima pornire, aplicația se pregătește singură — nu trebuie să imporți nimic. Toate cele 1.324 de imnuri și întreaga Biblie Cornilescu sunt deja incluse.
+> 💡 La prima pornire, aplicația se pregătește singură — nu trebuie să imporți nimic. Toate cele 1.345 de imnuri și întreaga Biblie Cornilescu sunt deja incluse.
 
 La prima pornire îți setezi o **parolă de administrare** și completezi **biserica și localitatea** — acestea se trimit autorilor pentru evidența instalărilor și ca să te poată ajuta dacă uiți parola. Nu se trimite nimic altceva.
 
@@ -84,7 +84,7 @@ La prima pornire îți setezi o **parolă de administrare** și completezi **bis
 
 ### 🎵 Imnuri și cântări
 
-- **1.324 de imnuri și cântări**, organizate pe colecții: **Imnuri Creștine**, **Licurici**, **Exploratori**, **Companioni**, **Tineret** și **Amicus**
+- **1.345 de imnuri și cântări**, organizate pe colecții: **Imnuri Creștine** (921), **Exploratori** (150), **Licurici** (86), **Tineret** (69), **Companioni** (63), **Amicus** (36) și **Imnuri Speciale** (20)
 - Caută rapid după **număr**, **titlu** sau **cuvânt din text** — rezultatele apar pe măsură ce scrii; la „Toate", fiecare rezultat arată și din ce colecție vine
 - **Nu trebuie să scrii cu diacritice** — „inchinare" găsește „închinare"
 - Vezi prima linie a fiecărui imn direct în listă, fără să-l deschizi
@@ -96,14 +96,15 @@ La prima pornire îți setezi o **parolă de administrare** și completezi **bis
 
 ### 🎹 Acompaniament instrumental
 
-- Fiecare imn din **Imnuri Creștine** are o înregistrare instrumentală: deschizi imnul, apeși **Cântă** (sau tasta `A`) și se aude — chiar dacă nu e nimeni la pian
-- Înregistrarea se descarcă o singură dată și rămâne pe calculator; butonul îți spune dinainte ce face (**Descarcă** sau **Descarcă și cântă**). Dacă în sală nu ai internet, le iei pe toate din vreme, din **Setări → Descarcă tot dinainte**
+- Fiecare imn din **Imnuri Creștine** are o înregistrare instrumentală: deschizi imnul, apeși **Proiectează cu acompaniament** (sau tasta `A`): imnul apare pe ecran și pornește muzica — chiar dacă nu e nimeni la pian
+- Înregistrarea se descarcă o singură dată și rămâne pe calculator; butonul îți spune dinainte ce face (**Descarcă acompaniamentul** sau **Descarcă și pornește acompaniamentul**). Dacă în sală nu ai internet, le iei pe toate din vreme, din **Setări → Descarcă tot dinainte**
 - La imnurile pregătite de noi, **proiecția merge singură** (**Proiectează cu acompaniament sincronizat**, sau **Acompaniament sincronizat** când imnul e deja pe ecran): strofa următoare apare cu câteva secunde înainte, ca oamenii să apuce să citească. Prima săgeată apăsată îți dă comanda înapoi, iar muzica merge mai departe; dacă preferi să schimbi tu strofele de la început, ai alături butonul pentru doar acompaniament
 - Sunetul iese din laptop, spre boxele bisericii, pe dispozitivul ales în Setări, cu volum separat
 
 ### 📖 Biblia Cornilescu
 
 - **66 de cărți** și **31.102 versete** — Biblia completă
+- **Și în engleză:** butonul **RO / EN** de lângă căutare trece între Cornilescu și World English Bible
 - Navighezi din carte → capitol → verset; capitolul ales rămâne mereu vizibil
 - **Căutare deșteaptă** — tastezi pe scurt și aplicația înțelege:
   - `gen 1` → Geneza, capitolul 1
@@ -121,7 +122,7 @@ La prima pornire îți setezi o **parolă de administrare** și completezi **bis
   - imagine
   - video care rulează în buclă
 - Setezi **opacitatea** fundalului ca textul să fie mereu citibil
-- **Mărimea fontului** se reglează între 60% și 200%
+- **Mărimea textului** se alege în Setări, separat la Imnuri și la Biblie, între 50% și 250% față de normal; în timpul proiecției, `+` și `−` o schimbă doar pentru imnul de pe ecran
 - Poți alege **culoarea numărului** imnului și **culoarea textului**
 - Treci între strofe cu **săgețile** sau cu **clic pe puncte**
 - În josul ecranului apar puncte care arată unde te afli (strofa 2 din 5, etc.)
@@ -133,7 +134,7 @@ La prima pornire îți setezi o **parolă de administrare** și completezi **bis
 - **Previzualizare sincronizată** — videoul rulează simultan în panoul mic (fără sunet) și pe ecranul mare (cu sunet)
 - Controale clare: play, pauză, stop, bară de progres, volum
 - **Selectare boxe / cască** pentru sunet din meniul Setări
-- **Suport pentru YouTube** — lipești un link YouTube și videoul se redă direct pe proiector (necesită yt-dlp; se descarcă cu un singur clic din Setări)
+- **Suport pentru YouTube** — lipești un link YouTube, videoul se descarcă pe calculator (cel mult 1080p, sau doar sunetul, bifând „Doar audio") și apoi îl redai pe proiector. Unealta de descărcare (yt-dlp) se ia cu un singur clic din Setări
 
 ### 🕰️ Ceas — numărătoare inversă, cronometru și ora exactă
 
@@ -153,9 +154,9 @@ Trei instrumente de timp pe care le pui pe ecranul mare, cu cifre cât tot proie
 - 🎤 **Prezentări limitate** — speakerul își vede singur timpul rămas
 - 🕰️ **Ceasul** — discret, înainte de program sau în pauze, ca toată lumea să știe ora
 
-### 💬 Realtime — text live și prezentări editabile
+### 💬 Anunțuri — text live și prezentări editabile
 
-Fila **Realtime** are două moduri:
+Fila **Anunțuri** are două moduri:
 
 **Text simplu** — scrii și textul apare imediat pe proiector, pe măsură ce tastezi: practic o tablă live. Alegi un fundal (gradiente predefinite sau o imagine), iar mărimea textului se potrivește singură.
 
@@ -177,7 +178,7 @@ Fila **Realtime** are două moduri:
 Ca textele imnurilor să nu fie stricate din greșeală (de copii, de curioși, de un clic neatent), acțiunile sensibile cer **parola setată la prima pornire**: adăugarea, editarea sau ștergerea imnurilor, mutarea în altă categorie, importurile în baza de date și ștergerea ori suprascrierea șabloanelor. **Proiecția și folosirea de zi cu zi nu cer niciodată parola.**
 
 - **Schimbi parola** oricând din Setări → Administrare
-- **Ai uitat-o?** Se rezolvă din aplicație, fără reinstalare: după 5 încercări greșite (sau din Setări) apare „Am uitat parola" — lași numărul de telefon, aplicația trimite cererea autorilor, iar ei îți dictează un **cod de deblocare** cu care îți setezi parolă nouă. Codul e valabil 7 zile și se poate folosi o singură dată.
+- **Ai uitat-o?** Se rezolvă din aplicație, fără reinstalare: după 5 încercări greșite (sau din Setări) apare „Am uitat parola" — lași numărul de telefon, aplicația trimite cererea autorilor, iar după ce o aprobă, aplicația se deblochează singură și îți alegi parolă nouă. Ca rezervă, autorii îți pot dicta și un **cod de deblocare**, valabil 7 zile și bun o singură dată.
 
 ### 🤝 Corecturi care circulă singure
 
@@ -185,9 +186,9 @@ Ca textele imnurilor să nu fie stricate din greșeală (de copii, de curioși, 
 - În sens invers, **corecturile oficiale** publicate de autori ajung automat la toate instalațiile, la pornirea aplicației — fără să aștepți o versiune nouă.
 - **Dacă ți-ai adaptat un imn, varianta ta rămâne a ta.** O corectură oficială nu ți-o mai suprascrie: ești întrebat, cu ambele texte în față, și alegi. Singura excepție e când textul oficial chiar era greșit — atunci îl înlocuim, dar îți păstrăm varianta și îți dăm butonul de pus la loc.
 - Un **imn nou** publicat de autori nu poate lua locul unuia de-al tău, chiar dacă nimerește același număr.
-- **Imnul tău, acceptat:** primești un mesaj, iar imnul se mută singur din „Imnurile mele" în „Imnuri Speciale", unde îl primesc și celelalte biserici. Un imn neacceptat rămâne pur și simplu la tine, fără niciun mesaj.
+- **Imnul tău, acceptat:** imnul se mută singur din „Imnurile mele" în colecția oficială, unde îl primesc și celelalte biserici, ca să nu-l ai de două ori. Un imn neacceptat rămâne pur și simplu la tine, fără niciun mesaj.
 - O dată pe zi, aplicația trimite autorilor și **lista imnurilor din „Imnurile mele"** — doar numărul și titlul —, ca să știe ce cântă bisericile în afara colecțiilor oficiale.
-- **Vezi ce s-a hotărât** cu fiecare imn sau corectură pe care ai trimis-o, din butonul de avertismente din antet.
+- **Vezi ce s-a hotărât** cu fiecare imn sau corectură pe care ai trimis-o, în caseta de sub colecții, unde stă tot ce te așteaptă.
 - La actualizare, **baza ta de imnuri se aduce singură la zi** cu colecțiile și corecturile noi, fără să-ți atingă modificările proprii.
 
 ### 🔄 Actualizare automată
@@ -206,6 +207,8 @@ Ca textele imnurilor să nu fie stricate din greșeală (de copii, de curioși, 
 - **Schimbare lină** — treci de la un imn la altul fără să oprești proiecția
 - **Memorie de fereastră** — poziția și mărimea ferestrei se păstrează între sesiuni
 - **Calculatorul nu intră în sleep** cât timp aplicația rulează (nu pierzi proiecția în mijlocul slujbei)
+- **Proiectorul pierde semnalul?** Proiecția se ascunde de pe laptop și revine singură pe ecran, exact cum era, când semnalul se întoarce
+- **Interfața în română sau engleză**, din Setări → Limba interfeței; imnurile rămân în română
 - **Backup** — exporți toate imnurile editate într-un fișier și le poți importa pe alt calculator
 - **Meniu cu clic dreapta** pe un imn → editare, ștergere, mutare în altă categorie
 - **Raportezi o problemă sau o idee** direct din Setări → Administrare; dacă în clipa aceea nu e internet, mesajul pleacă singur mai târziu
@@ -246,7 +249,7 @@ La video: `Spațiu` pornește și oprește, `←` `→` sar 5 secunde (30 cu `Sh
 **AdventShow** este dezvoltat și distribuit **gratuit** de:
 
 - **Ovidius Zanfir** — autor original, interfață, structura aplicației
-- **Samy Balasa** — dezvoltarea versiunilor recente: colecțiile noi de cântări, video & YouTube, căutarea în Biblie, Ceas, Realtime cu prezentări și șabloane, acompaniamentul instrumental al imnurilor — pentru când nu e pianist la biserică — cu trecerea strofelor pe melodie, corecturile care circulă între biserici și autori, parola și recuperarea ei, actualizarea automată pe canal stabil sau beta
+- **Samy Balasa** — dezvoltarea versiunilor recente: colecțiile noi de cântări, video & YouTube, căutarea în Biblie, Ceas, Anunțuri cu prezentări și șabloane, acompaniamentul instrumental al imnurilor — pentru când nu e pianist la biserică — cu trecerea strofelor pe melodie, corecturile care circulă între biserici și autori, parola și recuperarea ei, actualizarea automată pe canal stabil sau beta
 
 Organizație: **[AdventTools](https://github.com/AdventTools)**
 
