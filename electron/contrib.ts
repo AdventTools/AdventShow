@@ -33,6 +33,8 @@ const Database = require('better-sqlite3');
 
 const QUARANTINE_HOURS = 48;
 const MAX_HYMNS_PER_SUBMISSION = 20; // restul pleacă la verificarea următoare
+// Hub-ul sare peste un element mai mare de 64 KB, dar răspunde tot `ok`.
+const MAX_PROPOSAL_BYTES = 64 * 1024;
 const FETCH_TIMEOUT_MS = 4000;
 
 interface ContribSettings extends HangarSettings {
@@ -546,16 +548,9 @@ export async function maybeSendContributions(deps: ContribDeps): Promise<void> {
 
   const sentHashes = settings.contribSentHashes ?? {};
   const all = collectCandidates(deps);
-  const fresh = all.filter(c => sentHashes[c.key] !== c.hash).slice(0, MAX_HYMNS_PER_SUBMISSION);
-
-  if (fresh.length === 0) {
-    deps.patchSettings({ contribLastCheckAt: new Date().toISOString() });
-    return;
-  }
-
   // Câte un element per imn, fiecare cu hash-ul lui: serverul le judecă separat,
   // le dedupe și le numără voturile.
-  const res = await sendProposals(deps, 'hymn', fresh.map(c => ({
+  const element = (c: typeof all[number]) => ({
     action: c.action,
     category: c.category,
     number: c.number,
@@ -563,10 +558,36 @@ export async function maybeSendContributions(deps: ContribDeps): Promise<void> {
     sections: c.content.sections,
     before: c.before,
     hash: c.hash,
-  })));
+  });
+  // Un imn peste limită nu pleacă: hub-ul l-ar sări în tăcere și l-am fi crezut trimis.
+  // Nu se marchează nici el, deci se încearcă din nou după ce omul îl scurtează.
+  const deTrimis = all.filter(c => sentHashes[c.key] !== c.hash);
+  const preMari = deTrimis.filter(c => Buffer.byteLength(JSON.stringify(element(c))) > MAX_PROPOSAL_BYTES);
+  if (preMari.length > 0) {
+    deps.log(`[Contrib] ${preMari.length} imnuri peste ${MAX_PROPOSAL_BYTES / 1024} KB, netrimise:`
+      + ` ${preMari.map(c => c.key).join(', ')}`);
+  }
+  const fresh = deTrimis.filter(c => !preMari.includes(c)).slice(0, MAX_HYMNS_PER_SUBMISSION);
+
+  if (fresh.length === 0) {
+    deps.patchSettings({ contribLastCheckAt: new Date().toISOString() });
+    return;
+  }
+
+  const res = await sendProposals(deps, 'hymn', fresh.map(element));
 
   if (!res) {
     // Offline sau refuz: NU marcăm nimic ca trimis, ca să reîncercăm mâine.
+    deps.patchSettings({ contribLastCheckAt: new Date().toISOString() });
+    return;
+  }
+
+  // Serverul spune câte a ținut (noi + deja cunoscute). Mai puține decât am trimis =
+  // a sărit ceva, fără să spună ce; nu marcăm nimic și retrimitem mâine — hash-ul
+  // face retrimiterea inofensivă pe server.
+  if (res.stored + res.duplicates < fresh.length) {
+    deps.log(`[Contrib] hub-ul a ținut ${res.stored + res.duplicates} din ${fresh.length} propuneri;`
+      + ' nimic marcat ca trimis, reîncerc mâine');
     deps.patchSettings({ contribLastCheckAt: new Date().toISOString() });
     return;
   }
@@ -642,8 +663,8 @@ export interface PendingDecision {
   publishedAs?: { category: string; number: string };
   /** `corectura` = modificare la un imn oficial; `imn` = imn din „Imnurile mele". */
   fel: 'corectura' | 'imn';
-  /** Copia lui era identică cu textul oficial, așa că am șters-o singuri. Nu mai e
-   *  nimic de ales — doar de citit. */
+  /** Imnul oficial e pe disc, așa că am șters singuri copia lui, oricare ar fi fost
+   *  textul ei. Nu mai e nimic de ales — doar de citit. */
   autoCleaned?: boolean;
 }
 
@@ -651,6 +672,9 @@ interface StoredDecision extends PendingDecision {
   resolved?: 'pastrat' | 'revenit' | 'sters';
   /** false = de anunțat, true = anunțat; lipsă = decizie veche, nu se mai anunță. */
   announced?: boolean;
+  /** Imnul s-a mutat (`resolved: 'sters'`), dar omul n-a apăsat încă „Am înțeles” pe
+   *  cardul din casetă. Mutările de dinainte de 1.7.5 nu-l au și rămân tăcute. */
+  mutatNecitit?: boolean;
 }
 
 /** Imnul dintr-o colecție, cu textul lui, gata de comparat. */
@@ -729,6 +753,9 @@ export async function refreshProposalDecisions(deps: ContribDeps): Promise<numbe
         db.prepare('DELETE FROM hymns WHERE id = ?').run(lui.id);
         known[v.hash].autoCleaned = true;
         known[v.hash].resolved = 'sters';
+        // Fără card, imnul doar dispare din „Imnurile mele”, iar omul nu știe unde să-l
+        // caute (raportat pe 2026-12-24: căutat în „Imnuri Speciale”, era la Tineret 048).
+        known[v.hash].mutatNecitit = true;
         deps.log(`[Contrib] „${MY_HYMNS_CATEGORY}" ${number} s-a mutat în ${publicat.category} ${publicat.number}`);
       }
     }
@@ -836,13 +863,17 @@ export function applyHymnState(
 export function listPendingDecisions(deps: ContribDeps): PendingDecision[] {
   const all = deps.getSettings().decisions ?? {};
   return Object.values(all)
-    .filter(d => !d.resolved)
+    // Nerezolvate, plus imnurile mutate pe care omul nu le-a citit încă: mutarea le
+    // rezolvă pe loc, dar cardul trebuie să-i spună unde s-a dus imnul.
+    .filter(d => !d.resolved || d.mutatNecitit)
     // Un imn propriu acceptat nu cere nimic: se mută singur când ajunge imnul oficial.
-    // Rămân doar cele de citit — mutări vechi și refuzuri încă neconfirmate.
+    // Rămân doar cele de citit — mutări și refuzuri încă neconfirmate.
     .filter(d => !(d.fel === 'imn' && d.status === 'accepted' && !d.autoCleaned))
     .map(d => {
-      const copie: PendingDecision & { resolved?: string } = { ...d };
+      const copie: Partial<StoredDecision> = { ...d };
       delete copie.resolved;
+      delete copie.announced;
+      delete copie.mutatNecitit;
       return copie as PendingDecision;
     });
 }
@@ -891,7 +922,9 @@ export function resolveDecision(deps: ContribDeps, hash: string): { ok: boolean;
   const all: Record<string, StoredDecision> = { ...(deps.getSettings().decisions ?? {}) };
   const d = all[hash];
   if (!d) return { ok: false, error: 'Decizia nu mai există.' };
-  all[hash] = { ...d, resolved: 'pastrat' };
+  const citit: StoredDecision = { ...d, resolved: d.resolved ?? 'pastrat' };
+  delete citit.mutatNecitit;
+  all[hash] = citit;
   deps.patchSettings({ decisions: all });
   return { ok: true };
 }

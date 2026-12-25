@@ -24,10 +24,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    # Secretul se ridica in env la nivel de job: contextul `secrets` NU e disponibil
-    # in conditiile `if` ale pasilor, dar `env` este.
+    # Contextul `secrets` NU e disponibil in conditiile `if` ale pasilor, dar `env`
+    # este. La nivel de job sta doar semnul ca exista tokenul (true/false), nu tokenul:
+    # npm ci si build-ul ruleaza cod din dependinte, care nu trebuie sa-l vada. Tokenul
+    # il primeste doar pasul care urca.
     env:
-      HUB_TOKEN: ${{ secrets.HANGAR_TOKEN }}
+      HAS_HUB_TOKEN: ${{ secrets.HANGAR_TOKEN != '' }}
 
     steps:
       - name: Checkout
@@ -50,16 +52,18 @@ jobs:
         run: npm run build && npx electron-builder --linux --publish never
 
       - name: Push AppImage to hangar
-        if: ${{ env.HUB_TOKEN != '' }}
+        if: ${{ env.HAS_HUB_TOKEN == 'true' }}
+        env:
+          HUB_TOKEN: ${{ secrets.HANGAR_TOKEN }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          curl -sfO https://hangar.it4all.ro/hub/tools/hub-push.mjs
+          # Copia din repo, citita si verificata (scripts/hub-push.mjs), nu una descarcata acum.
           # Fara .yml: hangar genereaza feed-urile din baza lui de date.
-          node hub-push.mjs --project adventshow --version "$VERSION" \
+          node scripts/hub-push.mjs --project adventshow --version "$VERSION" \
             release/"$VERSION"/*.AppImage
 
       - name: Keep AppImage as artifact when no hangar token
-        if: ${{ env.HUB_TOKEN == '' }}
+        if: ${{ env.HAS_HUB_TOKEN != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: AdventShow-Linux

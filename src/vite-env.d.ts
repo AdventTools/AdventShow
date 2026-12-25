@@ -683,7 +683,7 @@ export interface PendingDecision {
   note: string;
   publishedAs?: { category: string; number: string };
   fel: 'corectura' | 'imn';
-  /** Copia din „Imnurile mele" era identică cu textul oficial și a fost ștearsă. */
+  /** Imnul oficial e pe disc, iar copia din „Imnurile mele" a fost ștearsă (oricare ar fi fost textul ei). */
   autoCleaned?: boolean;
 }
 
