@@ -1,6 +1,7 @@
 ## Deschise
 
-- **IC 245 si IC 483, „!.” → „!” (2026-12-25):** corectate doar in `public/hymns.db`. Inainte de release trebuie publicate ca corecturi noi in hangar (fara `force`), altfel `sync:seed` opreste release-ul. IC 19 are „!..” (poate „!...”), neatins. 532 de sectiuni din 178 de imnuri au randuri rupte la mijloc cu un spatiu la inceput (ex. IC 483: „Spuneți, coline și munți / și câmpii:”); neatinse, decide ownerul.
+- **IC 245 si IC 483, „!.” → „!” (2026-12-25):** corectate in `public/hymns.db`, intra in installer (instalarile noi). La instalarile existente ajung doar daca se publica in hangar ca corecturi noi (fara `force`); `sync:seed` nu le blocheaza. IC 19 are „!..” (poate „!...”), neatins.
+- **Pentru alta data (ownerul, 2026-12-25):** 532 de sectiuni din 178 de imnuri au versuri rupte in doua randuri, cu un spatiu la inceputul celui de-al doilea (ex. IC 483: „Spuneți, coline și munți / și câmpii:”). Neatinse; lista: `sqlite3 public/hymns.db "select hymn_id from hymn_sections where text like '%'||char(10)||' %'"`.
 
 - **Copia veche de pe VM-ul Windows comun (2026-12-25):** in `WIN_REPO\AdventShow` stau, din release-urile de pana la 1.7.4, `scripts\signing.env` (cu parola Apple pentru notarizare), `CLAUDE.md`, `NOTES.md`, `.claude\` si `docs\`. Release-ul nu le mai trimite (7ec0316). De sters de pe VM si de schimbat parola specifica aplicatiei din contul Apple (`APPLE_APP_SPECIFIC_PASSWORD`); decide ownerul. Hangar (#402) asteapta raspunsul despre `stored`.
 
