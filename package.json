@@ -5,6 +5,7 @@
   "productName": "AdventShow",
   "description": "Aplicatie gratuita pentru proiectia imnurilor si versetelor biblice in biserica.",
   "author": "AdventTools",
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite",
