@@ -19,6 +19,7 @@
 - Când un imn trimis din „Imnurile mele” intră în colecția oficială, caseta de sub colecții îți spune unde îl găsești (de exemplu „Tineret #048”). Până acum copia ta dispărea fără niciun mesaj.
 - Un imn trimis autorilor nu mai e socotit trimis dacă nu a ajuns la ei (de exemplu, unul foarte lung); se trimite din nou.
 - Pe Windows, actualizarea își verifică semnătura înainte să se instaleze, deci se instalează doar un installer semnat de noi.
+- La o instalare nouă, caseta de sub colecții nu mai cere alegeri la opt imnuri din Imnuri Speciale („Ai varianta ta la imnul ăsta”), deși nimeni nu le schimbase; „Trec pe varianta oficială” ar fi pus acolo un text mai vechi. Unde mesajele au apărut deja, dispar singure.
 
 ---
 
