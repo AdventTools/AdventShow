@@ -82,7 +82,7 @@ import {
     accDownloadLabel, accPlayOnlyTitle, accPlayOnlyVisible, accReadyLabel, accStateLabel, accStateText,
     accTitle, accWarnText,
 } from './accompaniment-ui';
-import { zeroMessageSize } from './timerText';
+import { FONT_PROIECTIE, FREE_TEXT_MAX_VW, FREE_TEXT_MIN_VW, freeTextVw, zeroMessageSize } from './timerText';
 import type {
     AccompanimentInfo,
     AccompanimentStats,
@@ -181,6 +181,18 @@ function expandHymnSections(sections: HymnSection[]) {
         }
     });
     return result;
+}
+
+/**
+ * Eticheta din `expandHymnSections` („Strofa 2”, „Refren”, „… (continuare)”) în limba
+ * interfeței, doar la afișare: eticheta românească rămâne cheia folosită în rest.
+ */
+function etichetaSectiunii(label: string | undefined, t: (k: string) => string): string {
+    if (!label) return '';
+    return label
+        .replace(/^Strofa(?= |$)/, t('Strofa'))
+        .replace(/^Refren(?= |$)/, t('Refren'))
+        .replace(/ \(continuare\)$/, ` ${t('(continuare)')}`);
 }
 
 /**
@@ -2337,7 +2349,7 @@ function App() {
                                 value={refSearch}
                                 onChange={e => setRefSearch(e.target.value)}
                                 onKeyDown={e => onSearchKeydown(e, 'ref')}
-                                placeholder={tab === 'imnuri' ? 'Nr. / Titlu imn...' : 'ex: deu 12 12, ps 23, gen 1:3'}
+                                placeholder={tab === 'imnuri' ? t('Nr. / Titlu imn...') : 'ex: deu 12 12, ps 23, gen 1:3'}
                             />
                             {tab === 'biblia' && bibleRefError && (
                                 <div className="search-msg search-msg-error">{bibleRefError}</div>
@@ -4254,7 +4266,7 @@ function PreviewPanel({
                                 }
                             }}
                         >
-                            <div className={`sec-label ${sec.type}`}>{sec.label}</div>
+                            <div className={`sec-label ${sec.type}`}>{etichetaSectiunii(sec.label, t)}</div>
                             <div className="sec-text" style={fontSize ? { fontSize: `${fontSize}px` } : undefined}>{sec.text}</div>
                         </div>
                     );
@@ -7552,8 +7564,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 <div className="text-sm text-fg/60 leading-relaxed max-w-sm w-full text-left">
                                     <p className="font-semibold text-fg/80 mb-2 text-center">{t('Ce include')}</p>
                                     <ul className="list-disc list-inside space-y-1">
-                                        <li><strong>{t('1.324 de imnuri și cântări')}</strong> — {t('Imnuri Creștine, Licurici, Exploratori, Companioni, Tineret, Amicus')}</li>
+                                        <li><strong>{t('1.345 de imnuri și cântări')}</strong> — {t('Imnuri Creștine, Imnuri Speciale, Licurici, Exploratori, Companioni, Tineret, Amicus')}</li>
                                         <li><strong>{t('Biblia Cornilescu')}</strong> — {t('66 cărți, 31.102 versete')}</li>
+                                        <li>{t('Biblia în engleză (World English Bible)')}</li>
                                         <li>{t('Proiecție fullscreen pe ecran secundar')}</li>
                                         <li>{t('Redare video — fișiere locale și YouTube')}</li>
                                         <li>{t('Editor integrat, import PowerPoint, căutare')}</li>
@@ -7576,7 +7589,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                         <div className="rounded-lg bg-fg/5 px-4 py-3 text-left">
                                             <p className="text-fg/90 font-semibold text-sm">Samy Balasa</p>
                                             <p className="text-fg/40 text-xs mt-0.5">
-                                                {t('Dezvoltarea versiunilor recente: colecțiile noi de cântări, video & YouTube, căutarea în Biblie, Ceas, Realtime cu prezentări și șabloane, acompaniamentul instrumental al imnurilor — pentru când nu e pianist la biserică — cu trecerea strofelor pe melodie, corecturile care circulă între biserici și autori, parola și recuperarea ei, actualizarea automată pe canal stabil sau beta')}
+                                                {t('Dezvoltarea versiunilor recente: colecțiile noi de cântări, video & YouTube, căutarea în Biblie, Ceas, Anunțuri cu prezentări și șabloane, acompaniamentul instrumental al imnurilor — pentru când nu e pianist la biserică — cu trecerea strofelor pe melodie, corecturile care circulă între biserici și autori, parola și recuperarea ei, actualizarea automată pe canal stabil sau beta')}
                                             </p>
                                         </div>
                                     </div>
@@ -8670,12 +8683,15 @@ function MessagePanel() {
     // fundalul global configurat al proiecției — ca previzualizarea să arate exact
     // ce iese pe ecran (nu o altă culoare)
     const [projBg, setProjBg] = useState<{ bgType?: string; bgColor?: string; bgImagePath?: string }>({});
+    // mărimea cu care proiecția înmulțește anunțul scris (aceeași în previzualizare)
+    const [textScale, setTextScale] = useState(1.2);
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // preluăm fundalul global + culoarea implicită a textului din setări (o singură dată)
     useEffect(() => {
         window.electron.settings.get().then(s => {
             setProjBg({ bgType: s.bgType, bgColor: s.bgColor, bgImagePath: s.bgImagePath });
+            setTextScale(s.projectionFontSize ?? 1.2);
             if (s.contentTextColor) setTextColor(s.contentTextColor);
             if (s.announceFont) setFontFamilyState(s.announceFont);
         }).catch(() => { /* implicit */ });
@@ -9139,7 +9155,11 @@ function MessagePanel() {
                     <div className="rt-right">
                         <label className="timer-label">{t('Previzualizare (cum apare pe ecran)')}</label>
                         <div className="rt-preview" style={{ background: textPreviewBgCss }}>
-                            <div className="rt-preview-center rt-preview-text" style={{ color: textColor, fontFamily: fontFamily || undefined }}>
+                            <div className="rt-preview-center rt-preview-text" style={{
+                                color: textColor,
+                                fontFamily: fontFamily || FONT_PROIECTIE,
+                                fontSize: `${Math.min(FREE_TEXT_MAX_VW, Math.max(FREE_TEXT_MIN_VW, freeTextVw(text.trim() ? text : t('Scrie un mesaj…')))) * textScale}cqi`,
+                            }}>
                                 {text.trim() || t('Scrie un mesaj…')}
                             </div>
                         </div>

@@ -20,6 +20,10 @@
 - Un imn trimis autorilor nu mai e socotit trimis dacă nu a ajuns la ei (de exemplu, unul foarte lung); se trimite din nou.
 - Pe Windows, actualizarea își verifică semnătura înainte să se instaleze, deci se instalează doar un installer semnat de noi.
 - La o instalare nouă, caseta de sub colecții nu mai cere alegeri la opt imnuri din Imnuri Speciale („Ai varianta ta la imnul ăsta”), deși nimeni nu le schimbase; „Trec pe varianta oficială” ar fi pus acolo un text mai vechi. Unde mesajele au apărut deja, dispar singure.
+- În engleză, căutarea după număr și etichetele strofelor din previzualizare („Verse 1”, „Chorus”) sunt acum traduse.
+- La Anunțuri → Text simplu, previzualizarea folosește aceeași mărime și același font ca ecranul din sală, deci rândurile se rup în aceleași locuri.
+- Pagina „Despre” e la zi: 1.345 de imnuri în șapte colecții (cu Imnuri Speciale), Biblia în engleză și tabul Anunțuri.
+- Imnuri Creștine 245 și 483: scos punctul rămas după semnul exclamării („vei gusta!”, „Vine Isus în curând!”).
 
 ---
 

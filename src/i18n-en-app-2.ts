@@ -320,6 +320,8 @@ export const EN_APP_2: Record<string, string> = {
     'Secțiuni': 'Sections',
     'Strofa': 'Verse',
     'Refren': 'Chorus',
+    '(continuare)': '(continued)',
+    'Nr. / Titlu imn...': 'No. / Hymn title...',
     'Mută mai sus': 'Move up',
     'Mută mai jos': 'Move down',
     'Șterge secțiunea': 'Delete section',

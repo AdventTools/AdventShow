@@ -96,18 +96,19 @@ export const EN_APP_3: Record<string, string> = {
     'Aplicație gratuită și open-source pentru proiecția imnurilor și versetelor biblice în biserici.':
         'Free, open-source app for projecting hymns and Bible verses in churches.',
     'Ce include': 'What it includes',
-    '1.324 de imnuri și cântări': '1,324 hymns and songs',
-    'Imnuri Creștine, Licurici, Exploratori, Companioni, Tineret, Amicus': 'Christian Hymns, Licurici, Exploratori, Companioni, Tineret, Amicus',
+    '1.345 de imnuri și cântări': '1,345 hymns and songs',
+    'Imnuri Creștine, Imnuri Speciale, Licurici, Exploratori, Companioni, Tineret, Amicus': 'Imnuri Creștine, Imnuri Speciale, Licurici, Exploratori, Companioni, Tineret, Amicus',
     'Biblia Cornilescu': 'The Cornilescu Bible',
     '66 cărți, 31.102 versete': '66 books, 31,102 verses',
+    'Biblia în engleză (World English Bible)': 'The Bible in English (World English Bible)',
     'Proiecție fullscreen pe ecran secundar': 'Fullscreen projection on a second screen',
     'Redare video — fișiere locale și YouTube': 'Video playback — local files and YouTube',
     'Editor integrat, import PowerPoint, căutare': 'Built-in editor, PowerPoint import, search',
     'Actualizări automate — descarcă și instalează ultima versiune': 'Automatic updates — downloads and installs the latest version',
     'Dezvoltatori': 'Developers',
     'Autor original, interfață, structura aplicației': 'Original author, interface, app structure',
-    'Dezvoltarea versiunilor recente: colecțiile noi de cântări, video & YouTube, căutarea în Biblie, Ceas, Realtime cu prezentări și șabloane, acompaniamentul instrumental al imnurilor — pentru când nu e pianist la biserică — cu trecerea strofelor pe melodie, corecturile care circulă între biserici și autori, parola și recuperarea ei, actualizarea automată pe canal stabil sau beta':
-        'Development of recent versions: new song collections, video & YouTube, Bible search, Clock, Realtime presentations and templates, instrumental accompaniment for hymns — for when there is no pianist at church — with verses that follow the music, corrections that flow between churches and authors, the password and its recovery, automatic updates on the stable or beta channel',
+    'Dezvoltarea versiunilor recente: colecțiile noi de cântări, video & YouTube, căutarea în Biblie, Ceas, Anunțuri cu prezentări și șabloane, acompaniamentul instrumental al imnurilor — pentru când nu e pianist la biserică — cu trecerea strofelor pe melodie, corecturile care circulă între biserici și autori, parola și recuperarea ei, actualizarea automată pe canal stabil sau beta':
+        'Development of recent versions: new song collections, video & YouTube, Bible search, Clock, Announcements with presentations and templates, instrumental accompaniment for hymns — for when there is no pianist at church — with verses that follow the music, corrections that flow between churches and authors, the password and its recovery, automatic updates on the stable or beta channel',
     'Toate proiectele noastre, într-un singur loc': 'All our projects, in one place',
     'Distribuit gratuit. Biblia Cornilescu — text în domeniu public.': 'Distributed for free. The Cornilescu Bible — public domain text.',
     'Cum ajunge textul pe ecranul mare': 'How the text gets onto the big screen',
