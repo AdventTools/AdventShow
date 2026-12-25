@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { keyAction } from './projectionKeys';
-import { zeroMessageSize } from './timerText';
+import { FONT_PROIECTIE, freeTextVw, zeroMessageSize } from './timerText';
 import { ActiuneMarime, AppSettings, HymnSection, ProjectionSlideData, ProjectionTimerData, ProjectionTextData } from './vite-env';
 
 // Mărimea textului pe proiecție (1.2 = 120%). Aceleași limite ca în Setări.
@@ -25,17 +25,12 @@ function toFileUrl(p: string): string {
   return fwd.startsWith('/') ? `file://${fwd}` : `file:///${fwd}`
 }
 
-// Rough viewport-width sizing for free text: fewer chars on the longest line → bigger.
 function textBackgroundCss(background?: { type: 'color' | 'gradient' | 'image'; value: string } | null): string | undefined {
   if (!background?.value) return undefined;
   if (background.type === 'image') return `url('localfile://${encodeURI(background.value)}') center / cover no-repeat`;
   return background.value; // culoare sau gradient CSS
 }
 
-function freeTextVw(text: string): number {
-  const longest = Math.max(1, ...text.split('\n').map(l => l.trim().length));
-  return Math.min(9, Math.max(3, 140 / longest));
-}
 
 // Culoarea numărătorii în ultimul minut (aceeași în previzualizare și pe proiecție).
 const LAST_MINUTE_COLOR = '#f59e0b';
@@ -54,9 +49,6 @@ function formatDuration(ms: number): string {
 // Distanța dintre rândurile strofei: 1.45 lua aproape jumătate de rând între versuri
 // și o strofă de 10–12 rânduri ieșea mică pe ecranele late.
 const LYRICS_LINE_HEIGHT = 1.3;
-
-// Fontul ecranului de proiecție când nu e ales altul în Setări; măsurarea rândurilor îl folosește pe același
-const FONT_PROIECTIE = "'Inter', 'Segoe UI', sans-serif";
 
 // „S-au" nu se rupe la capăt de rând: cratima dintre litere devine cratimă
 // nedespărțitoare (U+2011), care arată la fel. Doar la afișare; baza rămâne neatinsă.

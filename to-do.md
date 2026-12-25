@@ -1,5 +1,7 @@
 ## Deschise
 
+- **IC 245 si IC 483, „!.” → „!” (2026-12-25):** corectate doar in `public/hymns.db`. Inainte de release trebuie publicate ca corecturi noi in hangar (fara `force`), altfel `sync:seed` opreste release-ul. IC 19 are „!..” (poate „!...”), neatins. 532 de sectiuni din 178 de imnuri au randuri rupte la mijloc cu un spatiu la inceput (ex. IC 483: „Spuneți, coline și munți / și câmpii:”); neatinse, decide ownerul.
+
 - **Copia veche de pe VM-ul Windows comun (2026-12-25):** in `WIN_REPO\AdventShow` stau, din release-urile de pana la 1.7.4, `scripts\signing.env` (cu parola Apple pentru notarizare), `CLAUDE.md`, `NOTES.md`, `.claude\` si `docs\`. Release-ul nu le mai trimite (7ec0316). De sters de pe VM si de schimbat parola specifica aplicatiei din contul Apple (`APPLE_APP_SPECIFIC_PASSWORD`); decide ownerul. Hangar (#402) asteapta raspunsul despre `stored`.
 
 - **Licurici 29 si 86, corecturile ownerului din hangar, pica `verifica_imnuri.py`** (2026-11-21): Licurici 29 are 5 randuri de 56-60 de caractere (plafon 55: „Tip, tap… / iata lucrul a-nceput:”), Licurici 86 are spatii la capat de rand in strofa 4. Neatinse in baza: o reparatie cere o corectura noua publicata in hangar, altfel `sync:seed` opreste release-ul. Decide ownerul.

@@ -4051,7 +4051,8 @@ select optgroup {
     font-weight: 700;
     white-space: pre-wrap;
     line-height: 1.25;
-    font-size: 6cqi;
+    /* ca pe proiecție: 6vh sus-jos = 3,375% din lățime la 16:9, 6vw lateral */
+    padding: 3.375cqi 6cqi;
     text-shadow: 0 0.2cqi 1.6cqi rgba(0 0 0 / 0.55);
 }
 .rt-preview-title { font-size: 4cqi; opacity: 0.85; color: #fff; }
