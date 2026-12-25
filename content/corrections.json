@@ -1,6 +1,6 @@
 {
     "_descriere": "Feed de corecturi — aplicatia il citeste periodic si aplica intrarile cu seq mai mare decat ultimul aplicat local. Se publica din interfata Hangar, la tabul Propuneri al proiectului. force=true suprascrie inclusiv modificarile proprii ale utilizatorului; altfel ele au prioritate.",
-    "generated": "2026-11-21T14:19:12+00:00",
+    "generated": "2026-12-25T15:04:35+00:00",
     "entries": [
         {
             "seq": 1,
@@ -6439,6 +6439,76 @@
             "force": false,
             "ts": "2026-11-21T10:28:36.000Z",
             "text_hash": "0114f3d2476ddb4a0197bb94d74ea6b8af7caa4c5a09e1ea71635ad1357634fa"
+        },
+        {
+            "seq": 218,
+            "category": "Imnuri Creștine",
+            "number": "068",
+            "title": "Clădim pe o Stâncă de mult preț",
+            "sections": [
+                {
+                    "type": "strofa",
+                    "text": "Clădim pe o Stâncă de mult preț,\nIsus, piatra unghiulară,\nFurtuni și cutremur și-orice vreți\nNicicând nu ne doboară!"
+                },
+                {
+                    "type": "refren",
+                    "text": "[: Noi clădim pe Isus :]\nClădim pe Isus, \nStânca de mult preț,\nTemei pus de profeți!"
+                },
+                {
+                    "type": "strofa",
+                    "text": "Nebuni sunt toți care pe nisip\nClădesc, și-s robiți plăcerii,\nȘi-n loc să se-ncreadă în Isus\nSe-nchină lor și-averii…"
+                },
+                {
+                    "type": "refren",
+                    "text": "[: Noi clădim pe Isus :]\nClădim pe Isus, \nStânca de mult preț,\nTemei pus de profeți!"
+                },
+                {
+                    "type": "strofa",
+                    "text": "Veniți de clădiți pe adevăr,\nPe Stânca de neclintire,\nȘi puneți de-acum un bun temei\nCredinței-n mântuire!"
+                },
+                {
+                    "type": "refren",
+                    "text": "[: Noi clădim pe Isus :]\nClădim pe Isus, \nStânca de mult preț,\nTemei pus de profeți!"
+                }
+            ],
+            "force": false,
+            "ts": "2026-12-24T13:12:04.000Z",
+            "text_hash": "07b742a7d01f3ed28fce7f502cc6a0cf5d9f3008aec763c2ef87c8268bcac009"
+        },
+        {
+            "seq": 219,
+            "category": "Imnuri Creștine",
+            "number": "422",
+            "title": "Venim din Cuvântul de Domnul rostit",
+            "sections": [
+                {
+                    "type": "strofa",
+                    "text": "Venim din Cuvântul\n de Domnul rostit,\nÎn ceasul genezei\n avem răsărit;\nÎn planul veciei\n un loc El ne-a dat,\nSă fim fericire,\n așa ne-a creat!"
+                },
+                {
+                    "type": "refren",
+                    "text": "Vom vesti Legea Sa,\n glas de cer minunat!\nVom vesti harul Său,\n ce ne-a scos din păcat!\nPrivind, prin credință,\n un loc fericit,\nCântăm bucuria\n că El ne-a iubit!"
+                },
+                {
+                    "type": "strofa",
+                    "text": "Venim din Golgota,\n din cruce venim,\nDin sângele dat\n pentru noi să trăim!\nÎn planul iubirii\n un nume purtăm,\nAscuns în Isus,\n pentru cer îl păstrăm!"
+                },
+                {
+                    "type": "refren",
+                    "text": "Vom vesti Legea Sa,\n glas de cer minunat!\nVom vesti harul Său,\n ce ne-a scos din păcat!\nPrivind, prin credință,\n un loc fericit,\nCântăm bucuria\n că El ne-a iubit!"
+                },
+                {
+                    "type": "strofa",
+                    "text": "Venim din vecii\n și suim spre vecii,\nPrin Domnul, ce știm\n că-n curând va veni;\nÎn planul măririi\n vom fi fericiți,\nDin fără hotarul\n eternei iubiri!"
+                },
+                {
+                    "type": "refren",
+                    "text": "Vom vesti Legea Sa,\n glas de cer minunat!\nVom vesti harul Său,\n ce ne-a scos din păcat!\nPrivind, prin credință,\n un loc fericit,\nCântăm bucuria\n că El ne-a iubit!"
+                }
+            ],
+            "force": false,
+            "ts": "2026-12-25T15:04:34.000Z",
+            "text_hash": "7b5d6eecac424138d98283a59a262bf1c9d3b420b866b11c973960edd2983ea9"
         }
     ]
 }
