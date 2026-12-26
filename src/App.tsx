@@ -83,6 +83,7 @@ import {
     accTitle, accWarnText,
 } from './accompaniment-ui';
 import { FONT_PROIECTIE, FREE_TEXT_MAX_VW, FREE_TEXT_MIN_VW, freeTextVw, zeroMessageSize } from './timerText';
+import logoUrl from './assets/logo.svg';
 import type {
     AccompanimentInfo,
     AccompanimentStats,
@@ -7534,6 +7535,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                             <div className="flex flex-col items-center gap-5 py-6 text-center">
 
                                 {/* Logo + versiune */}
+                                <img src={logoUrl} alt="" className="w-20 h-20" />
                                 <h2 className="text-3xl font-black text-primary tracking-wide">AdventShow</h2>
                                 <p className="text-fg/40 text-xs -mt-3">{t('versiunea {v}', { v: import.meta.env.VITE_APP_VERSION ?? '1.0.0' })}</p>
                                 <IdentitateInstalare />
