@@ -284,6 +284,10 @@ function publishedMarks(sync: SyncFile, k: string): SyncMark[] | null {
  * netrimisă, sau trimisă după ultima publicare. Odată ce hangarul publică după
  * trimitere, varianta aprobată acolo e cea bună — altfel o corectură publicată
  * n-ar mai ajunge niciodată la cine a marcat cândva imnul.
+ *
+ * Marcajele fără `m` sunt din formatul de dinainte de 1.6.16: fără preludiu, fără
+ * formă, netrimise niciodată. Ele rămân doar unde nu e nimic publicat; altfel
+ * ar ține pe veci imnul pe un marcaj care ignoră introducerea (IC 3, 2026-12-26).
  */
 export function syncFor(
   local: LocalSyncFile, pub: SyncFile | null, pubChangedAt: number, numar: number,
@@ -293,7 +297,7 @@ export function syncFor(
   const info = local.m?.[k]
   const pm = pub ? publishedMarks(pub, k) : null
   const warn = pub?.w?.[k] ?? null
-  if (Array.isArray(lm) && lm.length && (!pm || !info?.sent || info.at > pubChangedAt)) {
+  if (Array.isArray(lm) && lm.length && (!pm || (info && (!info.sent || info.at > pubChangedAt)))) {
     return { marks: lm, form: local.f?.[k] ?? null, warn, source: 'local' }
   }
   if (pm) return { marks: pm, form: pub?.f?.[k] ?? null, warn, source: 'hangar' }
