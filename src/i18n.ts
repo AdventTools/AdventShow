@@ -54,6 +54,18 @@ export function t(ro: string, params?: Record<string, string | number>): string 
 }
 
 /**
+ * Eticheta din `expandHymnSections` („Strofa 2”, „Refren”, „… (continuare)”) în limba
+ * interfeței, doar la afișare: eticheta românească rămâne cheia folosită în rest.
+ */
+export function etichetaSectiunii(label: string | undefined): string {
+    if (!label) return '';
+    return label
+        .replace(/^Strofa(?= |$)/, t('Strofa'))
+        .replace(/^Refren(?= |$)/, t('Refren'))
+        .replace(/ \(continuare\)$/, ` ${t('(continuare)')}`);
+}
+
+/**
  * Hook de folosit în ORICE componentă care afișează text tradus: re-randează
  * componenta când se schimbă limba (fără el, `t()` ar întoarce tot vechea
  * limbă până la următorul re-render declanșat din altă parte).

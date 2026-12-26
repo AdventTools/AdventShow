@@ -5,7 +5,7 @@ import {
   accTitle, accWarnText,
 } from './accompaniment-ui';
 import type { MarimeProiectie, SyncWarning } from './vite-env';
-import { useT } from './i18n';
+import { etichetaSectiunii, useT } from './i18n';
 import { keyAction } from './projectionKeys';
 
 /** Secțiune de previzualizare — la Biblie `type` e 'verse' și `label` vine deja calculat („v. 5"). */
@@ -179,8 +179,8 @@ export function ProjectorController({ sections, hymnTitle, hymnNumber, contentTy
   const prev = sections[currentIndex - 1];
   const next = sections[currentIndex + 1];
 
-  // Eticheta vine deja calculată din previzualizare („Strofa 3", „Refren", „v. 5")
-  const sectionLabel = (s: PreviewSection) => s.label ?? (s.type === 'refren' ? t('Refren') : '');
+  // Eticheta vine deja calculată din previzualizare („Strofa 3", „Refren", „v. 5"), tradusă doar la afișare
+  const sectionLabel = (s: PreviewSection) => (s.label ? etichetaSectiunii(s.label) : s.type === 'refren' ? t('Refren') : '');
 
   // Etichetă scurtă pentru butonul de salt: „R" refren, numărul strofei, sau doar cifra versetului
   const dotLabel = (s: PreviewSection) => {

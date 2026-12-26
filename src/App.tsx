@@ -72,7 +72,7 @@ const Youtube = createLucideIcon('youtube', [
 ]);
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
-import { initLang, setLang, useLang, useT } from './i18n';
+import { etichetaSectiunii, initLang, setLang, useLang, useT } from './i18n';
 import { versionsBetween } from './changelog';
 import { WhatsNewModal } from './WhatsNew';
 import { ProjectorController } from './ProjectorController';
@@ -181,18 +181,6 @@ function expandHymnSections(sections: HymnSection[]) {
         }
     });
     return result;
-}
-
-/**
- * Eticheta din `expandHymnSections` („Strofa 2”, „Refren”, „… (continuare)”) în limba
- * interfeței, doar la afișare: eticheta românească rămâne cheia folosită în rest.
- */
-function etichetaSectiunii(label: string | undefined, t: (k: string) => string): string {
-    if (!label) return '';
-    return label
-        .replace(/^Strofa(?= |$)/, t('Strofa'))
-        .replace(/^Refren(?= |$)/, t('Refren'))
-        .replace(/ \(continuare\)$/, ` ${t('(continuare)')}`);
 }
 
 /**
@@ -4266,7 +4254,7 @@ function PreviewPanel({
                                 }
                             }}
                         >
-                            <div className={`sec-label ${sec.type}`}>{etichetaSectiunii(sec.label, t)}</div>
+                            <div className={`sec-label ${sec.type}`}>{etichetaSectiunii(sec.label)}</div>
                             <div className="sec-text" style={fontSize ? { fontSize: `${fontSize}px` } : undefined}>{sec.text}</div>
                         </div>
                     );
