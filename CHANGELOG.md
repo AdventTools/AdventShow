@@ -13,8 +13,6 @@
 
 - Marcajele de sincronizare foarte vechi, salvate pe calculator înainte de versiunea 1.6.16 și netrimise niciodată, nu mai trec înaintea celor publicate: imnul pornește pe marcajele bune, cu introducerea la pian.
 
-_(nimic încă)_
-
 ---
 
 ## v1.8.0 (25 Decembrie 2026)
