@@ -1,5 +1,20 @@
 # Changelog — AdventShow
 
+## v1.8.1 (26 Decembrie 2026)
+
+### Modificări
+- Un imn trimis autorilor care ajunsese deja la ei nu mai e trimis încă o dată când serverul pierde altul din același lot; nici imnurile fără text nu mai pleacă.
+- AdventShow are o iconiță nouă, proprie: lumina unui proiector care ajunge pe ecran. O vedeți pe desktop, în bara de jos, în meniul de aplicații și în pagina „Despre”.
+- În engleză, și bara de jos din timpul proiecției scrie „Verse 1”, „Chorus”, ca previzualizarea (rămăsese „Strofa 1”, „Refren”).
+
+---
+
+## Nepublicat
+
+_(nimic încă)_
+
+---
+
 ## v1.8.0 (25 Decembrie 2026)
 
 ### Modificări
@@ -11,14 +26,6 @@
 - La Anunțuri → Text simplu, previzualizarea folosește aceeași mărime și același font ca ecranul din sală, deci rândurile se rup în aceleași locuri.
 - Pagina „Despre” e la zi: 1.345 de imnuri în șapte colecții (cu Imnuri Speciale), Biblia în engleză și tabul Anunțuri.
 - Imnuri Creștine 245 și 483: scos punctul rămas după semnul exclamării („vei gusta!”, „Vine Isus în curând!”).
-
----
-
-## Nepublicat
-
-- Un imn trimis autorilor care ajunsese deja la ei nu mai e trimis încă o dată când serverul pierde altul din același lot; nici imnurile fără text nu mai pleacă.
-- AdventShow are o iconiță nouă, proprie: lumina unui proiector care ajunge pe ecran. O vedeți pe desktop, în bara de jos, în meniul de aplicații și în pagina „Despre”.
-- În engleză, și bara de jos din timpul proiecției scrie „Verse 1”, „Chorus”, ca previzualizarea (rămăsese „Strofa 1”, „Refren”).
 
 ---
 
