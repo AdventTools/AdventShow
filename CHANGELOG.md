@@ -12,6 +12,7 @@
 ## Nepublicat
 
 - Marcajele de sincronizare foarte vechi, salvate pe calculator înainte de versiunea 1.6.16 și netrimise niciodată, nu mai trec înaintea celor publicate: imnul pornește pe marcajele bune, cu introducerea la pian.
+- Parola de administrare e păstrată acum pe calculator într-o formă care nu mai poate fi ghicită înapoi, iar parola universală din versiunile vechi nu mai deschide nimic. Parola dumneavoastră rămâne aceeași; dacă o uitați, se resetează ca până acum, prin „Am uitat parola”.
 
 ---
 

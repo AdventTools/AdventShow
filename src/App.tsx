@@ -114,7 +114,6 @@ import type {
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
-const MASTER_PASSWORD = 'AdventShowMaster2025!';
 const GRACE_PERIOD_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -191,22 +190,6 @@ function expandHymnSections(sections: HymnSection[]) {
  */
 function formaImnului(slides: { type: string }[]): string {
     return slides.map(s => (s.type === 'refren' ? 'R' : 'S')).join('');
-}
-
-function hashPassword(pw: string): string {
-    // Simple hash for local use (not crypto-secure, just obfuscation)
-    let hash = 0;
-    for (let i = 0; i < pw.length; i++) {
-        const c = pw.charCodeAt(i);
-        hash = ((hash << 5) - hash) + c;
-        hash |= 0;
-    }
-    return 'h:' + hash.toString(36) + ':' + pw.length;
-}
-
-function checkPassword(input: string, hash: string): boolean {
-    if (input === MASTER_PASSWORD) return true;
-    return hashPassword(input) === hash;
 }
 
 /**
@@ -2852,7 +2835,6 @@ function App() {
             {passwordModal && (
                 <PasswordModal
                     title={passwordModal.title}
-                    hash={adminPasswordHash ?? ''}
                     onSuccess={() => {
                         passwordModal.action();
                         setPasswordModal(null);
@@ -2873,11 +2855,8 @@ function App() {
             {needsPasswordSetup && (
                 <PasswordSetupModal
                     onSave={async (pw, church, city, folder) => {
-                        const hash = hashPassword(pw);
-                        setAdminPasswordHash(hash);
-                        const patch: Partial<AppSettings> = {
-                            adminPasswordHash: hash, churchName: church, churchCity: city,
-                        };
+                        setAdminPasswordHash(await window.electron.adminPassword.set(pw));
+                        const patch: Partial<AppSettings> = { churchName: church, churchCity: city };
                         if (folder) patch.downloadFolder = folder;
                         await window.electron.settings.set(patch);
                         setNeedsPasswordSetup(false);
@@ -2919,9 +2898,8 @@ function App() {
                     oldHash={setPwOpen === 'change' ? (adminPasswordHash ?? null) : null}
                     onCancel={setPwOpen === 'change' ? () => setSetPwOpen(null) : undefined}
                     onForgot={() => { setSetPwOpen(null); setForgotPwOpen(true); }}
-                    onSave={async (newHash) => {
-                        setAdminPasswordHash(newHash);
-                        await window.electron.settings.set({ adminPasswordHash: newHash });
+                    onSave={async (newPw) => {
+                        setAdminPasswordHash(await window.electron.adminPassword.set(newPw));
                         setSetPwOpen(null);
                     }}
                 />
@@ -5992,10 +5970,9 @@ function ForgotPasswordHint({ onForgot }: { onForgot: () => void }) {
 }
 
 function PasswordModal({
-    title, hash, onSuccess, onCancel, onForgot,
+    title, onSuccess, onCancel, onForgot,
 }: {
     title: string;
-    hash: string;
     onSuccess: () => void;
     onCancel: () => void;
     onForgot: () => void;
@@ -6007,8 +5984,14 @@ function PasswordModal({
 
     useReliableAutofocus(inputRef);
 
-    const handleSubmit = () => {
-        if (checkPassword(pw, hash)) {
+    // verificarea durează o clipă: un al doilea Enter nu repetă acțiunea
+    const busy = useRef(false);
+    const handleSubmit = async () => {
+        if (busy.current) return;
+        busy.current = true;
+        const ok = await window.electron.adminPassword.check(pw);
+        busy.current = false;
+        if (ok) {
             onSuccess();
         } else {
             setError(t('Parolă incorectă'));
@@ -6959,7 +6942,7 @@ function ForgotPasswordModal({ onUnlocked, onCancel }: {
 
 function SetPasswordModal({ oldHash, onSave, onCancel, onForgot }: {
     oldHash: string | null;        // null = resetare (nu se cere parola veche)
-    onSave: (newHash: string) => void;
+    onSave: (newPw: string) => void;
     onCancel?: () => void;         // absent = nu se poate închide (după deblocare)
     onForgot?: () => void;         // recuperare parolă (doar în modul „schimbă")
 }) {
@@ -6972,11 +6955,17 @@ function SetPasswordModal({ oldHash, onSave, onCancel, onForgot }: {
 
     useReliableAutofocus(inputRef);
 
-    const handleSave = () => {
-        if (oldHash && !checkPassword(oldPw, oldHash)) { setError(t('Parola actuală e incorectă.')); setOldPw(''); return; }
+    const busy = useRef(false);
+    const handleSave = async () => {
+        if (busy.current) return;
+        busy.current = true;
+        const oldOk = !oldHash || await window.electron.adminPassword.check(oldPw);
+        busy.current = false;
+        if (!oldOk) { setError(t('Parola actuală e incorectă.')); setOldPw(''); return; }
         if (pw.length < 4) { setError(t('Parola trebuie să aibă cel puțin 4 caractere.')); return; }
         if (pw !== confirm) { setError(t('Parolele nu se potrivesc.')); return; }
-        onSave(hashPassword(pw));
+        busy.current = true;
+        onSave(pw);
     };
 
     return (

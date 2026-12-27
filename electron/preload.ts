@@ -163,6 +163,12 @@ contextBridge.exposeInMainWorld('electron', {
     unlockCheck: () => ipcRenderer.invoke('registry:unlock-check'),
   },
 
+  // Parola de administrare: hash-ul și verificarea se fac în main.
+  adminPassword: {
+    set: (pw: string) => ipcRenderer.invoke('admin:password-set', pw),
+    check: (pw: string) => ipcRenderer.invoke('admin:password-check', pw),
+  },
+
   presentation: {
     pickFile: () => ipcRenderer.invoke('presentation:pick-file'),
     parse: (filePath: string) => ipcRenderer.invoke('presentation:parse', filePath),

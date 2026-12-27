@@ -487,6 +487,12 @@ export interface IElectronAPI {
     /** Au aprobat autorii deblocarea în hangar? true = parola veche e ștearsă. */
     unlockCheck: () => Promise<boolean>;
   };
+  adminPassword: {
+    /** Salvează parola nouă (hash scrypt) și întoarce hash-ul scris în setări. */
+    set: (pw: string) => Promise<string>;
+    /** Parola se potrivește cu cea salvată? Un hash vechi se rescrie pe loc. */
+    check: (pw: string) => Promise<boolean>;
+  };
   contrib: {
     status: () => Promise<{ pending: number; sent: number }>;
     decisions: () => Promise<PendingDecision[]>;

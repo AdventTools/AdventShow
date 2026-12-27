@@ -51,6 +51,7 @@ import {
   listHymnStates, listPendingDecisions, refreshProposalDecisions, resolveDecision, ContribDeps,
   maybeSendInventory, takeDecisionNotices,
 } from './contrib'
+import { checkAdminPassword, hashAdminPassword } from './adminPassword'
 import { maybeSendRegistration, pendingUnlock, sendUnlockRequest, verifyUnlockCode, RegistryDeps } from './registry'
 import {
   AccompanimentDeps, AccompanimentManifest, accompanimentDir, cachedManifest,
@@ -2302,6 +2303,26 @@ app.whenReady().then(() => {
     const ok = cod ? deblocheaza(cod, 'aprobată din hangar') : false
     if (ok) trackUnlockDone(hangarDeps()).catch(() => { /* hangarul o închide și de mână */ })
     return ok
+  })
+
+  // ── Parola de administrare: hash-ul se face aici, nu în renderer ───────────
+  ipcMain.handle('admin:password-set', async (_e, pw: string) => {
+    const s = readSettings()
+    s.adminPasswordHash = await hashAdminPassword(String(pw ?? ''))
+    writeSettings(s)
+    return s.adminPasswordHash
+  })
+  ipcMain.handle('admin:password-check', async (_e, pw: string) => {
+    const stored = readSettings().adminPasswordHash
+    if (!stored) return true
+    const r = await checkAdminPassword(String(pw ?? ''), stored)
+    if (r.upgrade) {
+      const s = readSettings()
+      s.adminPasswordHash = r.upgrade
+      writeSettings(s)
+      debugLog('[Admin] parola din formatul vechi a fost salvată ca scrypt')
+    }
+    return r.ok
   })
 
   // ── Ce s-a hotărât cu propunerile utilizatorului ───────────────────────────
