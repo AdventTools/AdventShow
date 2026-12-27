@@ -5,12 +5,9 @@
  */
 export const EN_APP_1: Record<string, string> = {
     'caută': 'search',
-    'prin listă': 'through list',
     'pregătește / proiectează': 'prepare / project',
     'acompaniament': 'accompaniment',
     'oprește': 'stop',
-    'verset cu verset': 'verse by verse',
-    'pornește / oprește': 'play / pause',
     'sari 5 secunde': 'skip 5 seconds',
     'volum': 'volume',
     'oprește proiecția': 'stops the projection',

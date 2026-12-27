@@ -6144,29 +6144,32 @@ function KeyBar({ tab, projecting, liveKind, preparedWaiting, videoLoaded, onHel
 }) {
     const t = useT();
     const sp = t('Spațiu');
-    const stinge: [string[], string] = [['Esc'], t('stinge ecranul mare')];
+    // Fiecare text spune ce se întâmplă când apeși, în cuvintele operatorului, nu ale programului.
+    const stinge: [string[], string] = [['Esc'], t('oprește proiecția')];
+    const enterDublu: [string[], string] = [['Enter'], t('primul pregătește, al 2-lea afișează pe ecran')];
     let taste: [string[], string][];
     if (tab === 'video') {
         taste = videoLoaded
-            ? [[[sp], t('pornește / oprește')], [['←', '→'], t('5 secunde (30 cu Shift)')], [['↑', '↓'], t('volumul')], [['M'], t('fără sunet')]]
+            ? [[[sp], t('pornește / pauză')], [['←', '→'], t('sari 5 secunde (cu Shift 30)')], [['↑', '↓'], t('mai tare / mai încet')], [['M'], t('fără sunet')]]
             : [];
         if (projecting) taste.push(stinge);
     } else if (tab === 'timer') {
         taste = projecting ? [stinge] : [];
     } else if (tab === 'mesaj') {
-        taste = projecting ? [[['←', '→'], t('slide-urile prezentării proiectate')], stinge] : [];
+        taste = projecting ? [[['←', '→'], t('slide-ul anterior / următor')], stinge] : [];
     } else if (projecting) {
+        const biblie = liveKind === 'bible';
         taste = [
-            [['→', sp], liveKind === 'bible' ? t('versetul următor') : t('strofa următoare')],
-            [['←'], t('înapoi')],
-            [['+', '−'], t('mărimea textului')],
+            [['→', sp], biblie ? t('versetul următor') : t('strofa următoare')],
+            [['←'], biblie ? t('versetul anterior') : t('strofa anterioară')],
+            [['+', '−'], t('text mai mare / mai mic')],
         ];
-        if (preparedWaiting) taste.push([['Enter'], t('pune pe ecran ce ai pregătit')]);
+        if (preparedWaiting) taste.push([['Enter'], t('afișează ce ai pregătit')]);
         taste.push(stinge);
     } else if (tab === 'biblia') {
-        taste = [[['/'], t('caută')], [['↑', '↓'], t('verset cu verset')], [['Enter'], t('pregătește, încă o dată pune pe ecran')]];
+        taste = [[['/'], t('caută')], [['↑', '↓'], t('alege versetul')], enterDublu];
     } else {
-        taste = [[['/'], t('caută')], [['↑', '↓'], t('prin listă')], [['Enter'], t('pregătește, încă o dată pune pe ecran')], [['A'], t('cu acompaniament')]];
+        taste = [[['/'], t('caută')], [['↑', '↓'], t('alege imnul')], enterDublu, [['A'], t('pornește acompaniamentul')]];
     }
     return (
         <div className="key-bar">
