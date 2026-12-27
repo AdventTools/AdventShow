@@ -49,3 +49,6 @@ COPILOT-INSTRUCTIONS.md
 release
 scripts/.release-state/
 tsconfig.node.tsbuildinfo
+
+# lista de taskuri a ownerului: locala, nu in repo-ul public (2026-12-27)
+to-do.md
