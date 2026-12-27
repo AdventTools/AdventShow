@@ -10,7 +10,7 @@
 
 ## Nepublicat
 
-_(nimic încă)_
+- Ecranele sunt recunoscute după ele însele, nu după ordinea dată de Windows: când Windows amestecă ordinea monitoarelor, proiecția rămâne pe ecranul ales și fereastra dumneavoastră pe ecranul ei. În Setări → Proiecție fiecare ecran poate primi o etichetă („Proiector sala”), care rămâne și după repornire sau actualizare; „Arată etichetele” o afișează 3 secunde pe fiecare monitor. Dacă ecranul ales nu e conectat, proiecția îl așteaptă, iar caseta din stânga spune care lipsește.
 
 ---
 

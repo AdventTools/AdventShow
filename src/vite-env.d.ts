@@ -216,13 +216,26 @@ export interface SentMessage {
 
 export interface DisplayInfo {
   id: number;
-  label: string;
+  /** numele spus de monitor (ex. „EPSON PJ”); poate fi gol */
+  nume: string;
+  /** eticheta pusă de biserică („Proiector sala”); gol = nepusă */
+  eticheta: string;
   isPrimary: boolean;
+  /** ecranul laptopului */
+  internal: boolean;
+  /** rezoluția nativă, în pixeli reali */
   width: number;
   height: number;
-  x: number;
-  y: number;
-  scaleFactor: number;
+  /** ecranul ales pentru proiecție */
+  ales: boolean;
+  /** mai e conectat un monitor identic (același nume și rezoluție) */
+  geaman: boolean;
+}
+
+export interface DisplayList {
+  ecrane: DisplayInfo[];
+  /** ecranul ales pentru proiecție nu e conectat acum: numele lui */
+  alesLipsa: string | null;
 }
 
 export type BgType = 'color' | 'image' | 'video';
@@ -522,7 +535,11 @@ export interface IElectronAPI {
     resetBuiltin: (file: string) => Promise<Presentation>;
   };
   screen: {
-    getDisplays: () => Promise<DisplayInfo[]>;
+    getDisplays: () => Promise<DisplayList>;
+    choose: (id: number) => Promise<DisplayList>;
+    setLabel: (id: number, eticheta: string) => Promise<DisplayList>;
+    /** 3 secunde, pe fiecare monitor, eticheta lui. */
+    identify: () => Promise<void>;
   };
   openExternal: (url: string) => Promise<void>;
   projection: {
@@ -540,7 +557,8 @@ export interface IElectronAPI {
     offOperatorNav: () => void;
     onClosed: (cb: () => void) => void;
     offClosed: () => void;
-    onScreen: (cb: (data: { conectat: boolean }) => void) => () => void;
+    /** `nume` = ecranul de proiecție ales, când lipsește. */
+    onScreen: (cb: (data: { conectat: boolean; nume?: string }) => void) => () => void;
     onZoom: (cb: (action: ActiuneMarime) => void) => void;
     offZoom: () => void;
     reportZoom: (stare: MarimeProiectie) => Promise<void>;

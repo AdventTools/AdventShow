@@ -52,6 +52,7 @@ import {
   maybeSendInventory, takeDecisionNotices,
 } from './contrib'
 import { checkAdminPassword, hashAdminPassword } from './adminPassword'
+import { areGeaman, descrie, EcranSalvat, gaseste } from './displays'
 import { maybeSendRegistration, pendingUnlock, sendUnlockRequest, verifyUnlockCode, RegistryDeps } from './registry'
 import {
   AccompanimentDeps, AccompanimentManifest, accompanimentDir, cachedManifest,
@@ -121,7 +122,14 @@ function waitForProjectionReady(timeoutMs = 7000): Promise<void> {
 // ── App settings ──────────────────────────────────────────────────────────────
 
 interface AppSettings {
+  /** Numărul dat de sistem ecranului ales; doar pentru setările dinainte de 1.8.3. */
   projectionDisplayId?: number
+  /** Ecranul de proiecție ales, recunoscut după el însuși (`displays.ts`). */
+  projectionDisplay?: EcranSalvat
+  /** Ecranul pe care stă fereastra operatorului. */
+  operatorDisplay?: EcranSalvat
+  /** Etichetele puse de biserică ecranelor („Proiector sala”). */
+  displayLabels?: { ecran: EcranSalvat; eticheta: string }[]
   bgType?: 'color' | 'image' | 'video'
   bgColor?: string
   bgImagePath?: string
@@ -1472,35 +1480,98 @@ function acoperaEcranul(w: BrowserWindow, target: Electron.Display, pas = 0) {
 // câteva secunde. Sistemul mută atunci fereastra pe laptop, peste aplicație, iar la
 // revenirea ecranului n-o mai duce înapoi. O ascundem cât lipsește ecranul și o
 // punem singuri la loc, cu tot ce era pe ea, fără ca operatorul să facă ceva.
+//
+// Același lucru când Windows reface ordinea ecranelor: numerele lor se schimbă între
+// ele, dar ecranul ales e regăsit după el însuși (`displays.ts`) și proiecția se mută
+// pe el. Dacă ecranul ales nu e conectat deloc, proiecția așteaptă ascunsă; nu iese
+// niciodată pe alt ecran, unde ar putea ajunge peste fereastra operatorului.
 let ecranProiectie: number | null = null
 let asteptEcranul = false
+/** Operatorul a fost anunțat că lipsește ecranul (caseta de sub colecții). */
+let lipsaAnuntata = false
 
-function ecranDeconectat(d: Electron.Display) {
-  if (!isWinAlive(projectionWin) || d.id !== ecranProiectie) return
-  debugLog('[Projection] ecranul', d.id, 's-a deconectat — ascund proiecția și aștept revenirea lui')
-  asteptEcranul = true
-  projectionWin.hide()
-  if (isWinAlive(win)) win.webContents.send('projection:screen', { conectat: false })
+/** Eticheta pusă de biserică ecranului, dacă are. */
+function etichetaEcranului(d: Electron.Display, s: AppSettings = readSettings()): string {
+  const ecrane = screen.getAllDisplays()
+  return (s.displayLabels ?? []).find(l => gaseste(l.ecran, ecrane)?.id === d.id)?.eticheta ?? ''
 }
 
-function ecranSchimbat() {
-  if (!isWinAlive(projectionWin)) return
-  const displays = screen.getAllDisplays()
-  const primary = screen.getPrimaryDisplay()
-  if (!asteptEcranul) {
-    // Același ecran, altă rezoluție: fereastra trebuie să-l acopere din nou.
-    const acelasi = displays.find(d => d.id === ecranProiectie)
-    if (acelasi && process.platform === 'win32') acoperaEcranul(projectionWin, acelasi)
-    return
-  }
-  // La reconectare, Windows îi poate da alt număr; atunci luăm ecranul care nu e al laptopului.
-  const tinta = displays.find(d => d.id === ecranProiectie)
-    ?? (displays.length > 1 ? displays.find(d => d.id !== primary.id) : undefined)
+/** Numele sub care operatorul cunoaște ecranul de proiecție ales. */
+function numeEcranAles(s: AppSettings): string {
+  const p = s.projectionDisplay
+  if (!p) return ''
+  const l = (s.displayLabels ?? []).find(x =>
+    x.ecran.label === p.label && x.ecran.internal === p.internal && x.ecran.w === p.w && x.ecran.h === p.h)
+  return l?.eticheta || p.label || `${p.w}×${p.h}`
+}
+
+/**
+ * Ecranul pe care trebuie să fie proiecția acum. `null` = ecranul ales nu e conectat
+ * (sau, fără alegere, nu există alt ecran decât al operatorului): proiecția așteaptă.
+ * La creare, fără nicio alegere, merge și pe ecranul principal (un singur ecran).
+ */
+function ecranulProiectiei(laCreare: boolean): Electron.Display | null {
+  const s = readSettings()
+  const ecrane = screen.getAllDisplays()
+  if (s.projectionDisplay) return gaseste(s.projectionDisplay, ecrane) ?? null
+  const primar = screen.getPrimaryDisplay()
+  return (s.projectionDisplayId != null ? ecrane.find(d => d.id === s.projectionDisplayId) : undefined)
+    ?? (ecranProiectie != null ? ecrane.find(d => d.id === ecranProiectie) : undefined)
+    ?? ecrane.find(d => d.id !== primar.id)
+    ?? (laCreare ? primar : null)
+}
+
+/** Fereastra operatorului nu rămâne sub proiecție: o mutăm pe ecranul ei. */
+function mutaOperatorul(proiectie: Electron.Display) {
+  if (!isWinAlive(win)) return
+  const ecrane = screen.getAllDisplays()
+  if (ecrane.length < 2) return
+  if (screen.getDisplayMatching(win.getBounds()).id !== proiectie.id) return
+  const s = readSettings()
+  const salvat = s.operatorDisplay ? gaseste(s.operatorDisplay, ecrane) : undefined
+  const primar = screen.getPrimaryDisplay()
+  const tinta = [salvat, primar, ...ecrane].find(d => d && d.id !== proiectie.id)
   if (!tinta) return
-  debugLog('[Projection] ecranul a revenit:', tinta.id, '— pun proiecția la loc')
-  asteptEcranul = false
-  ecranProiectie = tinta.id
-  const w = projectionWin
+  debugLog('[Ecrane] fereastra operatorului era pe ecranul proiecției — o mut pe', tinta.id)
+  const maximizat = win.isMaximized()
+  if (maximizat) win.unmaximize()
+  win.setBounds(inZonaDeLucru(win.getBounds(), tinta))
+  if (maximizat) win.maximize()
+}
+
+/** Aceeași fereastră, mutată pe alt ecran: centrată și cel mult cât zona lui de lucru. */
+function inZonaDeLucru(b: Electron.Rectangle, d: Electron.Display): Electron.Rectangle {
+  const wa = d.workArea
+  const width = Math.min(b.width, wa.width)
+  const height = Math.min(b.height, wa.height)
+  return {
+    x: wa.x + Math.round((wa.width - width) / 2),
+    y: wa.y + Math.round((wa.height - height) / 2),
+    width, height,
+  }
+}
+
+function anuntaLipsa() {
+  if (lipsaAnuntata || !isWinAlive(win)) return
+  lipsaAnuntata = true
+  win.webContents.send('projection:screen', { conectat: false, nume: numeEcranAles(readSettings()) })
+}
+
+function anuntaRevenirea() {
+  if (!lipsaAnuntata) return
+  lipsaAnuntata = false
+  if (isWinAlive(win)) win.webContents.send('projection:screen', { conectat: true })
+}
+
+function ascundeProiectia(motiv: string) {
+  if (!isWinAlive(projectionWin)) return
+  if (!asteptEcranul) debugLog('[Projection]', motiv, '— ascund proiecția și aștept ecranul')
+  asteptEcranul = true
+  ecranProiectie = null
+  projectionWin.hide()
+}
+
+function punePeEcran(w: BrowserWindow, tinta: Electron.Display) {
   if (process.platform === 'win32') {
     w.setBounds(tinta.bounds)
     w.showInactive()
@@ -1513,31 +1584,60 @@ function ecranSchimbat() {
     w.showInactive()
     w.setFullScreen(true)
   }
-  setTimeout(() => win?.focus(), 200)
-  if (isWinAlive(win)) win.webContents.send('projection:screen', { conectat: true })
+}
+
+/** Ecranul proiecției s-a deconectat: o ascundem imediat, înainte s-o mute sistemul pe laptop. */
+function ecranDeconectat(d: Electron.Display) {
+  if (!isWinAlive(projectionWin) || d.id !== ecranProiectie) return
+  ascundeProiectia(`ecranul ${d.id} s-a deconectat`)
+}
+
+/** Ecranele s-au schimbat (conectat, deconectat, reordonat, altă rezoluție): proiecția își urmează ecranul. */
+function urmaresteEcranul() {
+  if (!isWinAlive(projectionWin)) return
+  const tinta = ecranulProiectiei(false)
+  if (!tinta) {
+    ascundeProiectia('ecranul de proiecție ales nu e conectat')
+    anuntaLipsa()
+    return
+  }
+  const w = projectionWin
+  if (!asteptEcranul && tinta.id === ecranProiectie) {
+    // Același ecran, poate altă rezoluție: fereastra trebuie să-l acopere din nou.
+    if (process.platform === 'win32') acoperaEcranul(w, tinta)
+  } else {
+    debugLog('[Projection] proiecția merge pe ecranul', tinta.id, `(${tinta.label || 'fără nume'})`)
+    asteptEcranul = false
+    ecranProiectie = tinta.id
+    punePeEcran(w, tinta)
+    setTimeout(() => win?.focus(), 200)
+  }
+  mutaOperatorul(tinta)
+  anuntaRevenirea()
+}
+
+// Windows trimite mai multe evenimente la o reordonare; hotărâm după ce se liniștesc.
+let urmarireTimer: ReturnType<typeof setTimeout> | null = null
+function urmaresteEcranulCurand() {
+  if (urmarireTimer) clearTimeout(urmarireTimer)
+  urmarireTimer = setTimeout(() => { urmarireTimer = null; urmaresteEcranul() }, 400)
 }
 
 function createProjectionWindow() {
-  const settings = readSettings()
-  const displays = screen.getAllDisplays()
-  const primary = screen.getPrimaryDisplay()
-
-  const targetDisplay =
-    (settings.projectionDisplayId != null
-      ? displays.find(d => d.id === settings.projectionDisplayId)
-      : null)
-    ?? displays.find(d => d.id !== primary.id)
-    ?? primary
+  const tinta = ecranulProiectiei(true)
+  // Ecranul ales nu e conectat: fereastra se face ascunsă și își așteaptă ecranul.
+  const targetDisplay = tinta ?? screen.getPrimaryDisplay()
 
   const { x, y, width, height } = targetDisplay.bounds
   const isWin = process.platform === 'win32'
 
   debugLog('[Projection] Creating window on display', targetDisplay.id,
-    `(${width}x${height} at ${x},${y})`, isWin ? '[Windows mode]' : '[macOS/Linux mode]')
+    `(${width}x${height} at ${x},${y})`, isWin ? '[Windows mode]' : '[macOS/Linux mode]',
+    tinta ? '' : '— ecranul ales nu e conectat, aștept')
 
   projectionWin = new BrowserWindow({
     x, y, width, height,
-    fullscreen: !isWin,
+    fullscreen: !isWin && !!tinta,
     frame: false,
     transparent: !isWin,
     backgroundColor: isWin ? '#000000' : '#00000000',
@@ -1557,10 +1657,14 @@ function createProjectionWindow() {
     },
   })
 
-  ecranProiectie = targetDisplay.id
-  asteptEcranul = false
+  ecranProiectie = tinta ? tinta.id : null
+  asteptEcranul = !tinta
+  lipsaAnuntata = false
+  if (tinta) mutaOperatorul(tinta)
+  else anuntaLipsa()
 
   projectionWin.once('ready-to-show', () => {
+    if (asteptEcranul) return
     projectionWin?.show()
     if (isWin && isWinAlive(projectionWin)) acoperaEcranul(projectionWin, targetDisplay)
     setTimeout(() => win?.focus(), 200)
@@ -1596,6 +1700,7 @@ function createProjectionWindow() {
     projectionWin = null
     ecranProiectie = null
     asteptEcranul = false
+    lipsaAnuntata = false
     projState = null
     projectionReadyResolve = null
     projectionReadyPromise = null
@@ -1622,6 +1727,13 @@ function createWindow() {
     if (visible) {
       bounds = { x: saved.x, y: saved.y, width: saved.width, height: saved.height }
     }
+    // Windows a refăcut ordinea ecranelor: coordonatele salvate pot cădea acum pe
+    // proiector. Fereastra se întoarce pe ecranul pe care o lăsase operatorul.
+    const ecranOperator = settings.operatorDisplay ? gaseste(settings.operatorDisplay, displays) : undefined
+    if (ecranOperator && (!visible || screen.getDisplayMatching(saved as Electron.Rectangle).id !== ecranOperator.id)) {
+      bounds = inZonaDeLucru(saved as Electron.Rectangle, ecranOperator)
+      debugLog('[Ecrane] fereastra principală revine pe ecranul operatorului', ecranOperator.id)
+    }
   }
 
   win = new BrowserWindow({
@@ -1646,6 +1758,7 @@ function createWindow() {
       const s = readSettings()
       s.windowBounds = { x: b.x, y: b.y, width: b.width, height: b.height }
       s.windowMaximized = maximized
+      s.operatorDisplay = descrie(screen.getDisplayMatching(b))
       writeSettings(s)
     }, 500)
   }
@@ -1962,7 +2075,7 @@ app.whenReady().then(() => {
   updateLog('[App] Ready. Platform:', process.platform, 'Version:', app.getVersion(),
     'userData:', app.getPath('userData'))
   debugLog('[App] Displays:', screen.getAllDisplays().map(d =>
-    `${d.id}(${d.bounds.width}x${d.bounds.height})`).join(', '))
+    `${d.id}(${d.bounds.width}x${d.bounds.height} "${d.label}"${d.internal ? ' intern' : ''})`).join(', '))
 
   // ── Settings ──────────────────────────────────────────────────────────────
   ipcMain.handle('settings:get', () => readSettings())
@@ -2364,18 +2477,84 @@ app.whenReady().then(() => {
     shell.openExternal(url)
   })
 
-  ipcMain.handle('screen:get-displays', () => {
+  // ── Ecranele: alegerea proiecției, etichetele bisericii, identificarea ─────
+  const listaEcranelor = () => {
+    const s = readSettings()
     const primary = screen.getPrimaryDisplay()
-    return screen.getAllDisplays().map(d => ({
-      id: d.id,
-      label: d.id === primary.id ? 'Ecran principal' : `Ecran ${d.id}`,
-      isPrimary: d.id === primary.id,
-      width: d.bounds.width,
-      height: d.bounds.height,
-      x: d.bounds.x,
-      y: d.bounds.y,
-      scaleFactor: d.scaleFactor,
-    }))
+    const ecrane = screen.getAllDisplays()
+    const ales = s.projectionDisplay ? gaseste(s.projectionDisplay, ecrane)
+      : s.projectionDisplayId != null ? ecrane.find(d => d.id === s.projectionDisplayId) : undefined
+    const st = [...ecrane].sort((a, b) => a.bounds.x - b.bounds.x || a.bounds.y - b.bounds.y)
+    return {
+      ecrane: st.map(d => {
+        const e = descrie(d)
+        return {
+          id: d.id,
+          nume: e.label,
+          eticheta: etichetaEcranului(d, s),
+          isPrimary: d.id === primary.id,
+          internal: e.internal,
+          width: e.w,
+          height: e.h,
+          ales: ales?.id === d.id,
+          geaman: areGeaman(d, ecrane),
+        }
+      }),
+      // ecranul ales nu e conectat acum: Setările îl arată ca ales, „neconectat”
+      alesLipsa: s.projectionDisplay && !ales ? numeEcranAles(s) : null,
+    }
+  }
+  ipcMain.handle('screen:get-displays', () => listaEcranelor())
+
+  ipcMain.handle('screen:choose', (_e, id: number) => {
+    const d = screen.getAllDisplays().find(x => x.id === id)
+    if (!d) return listaEcranelor()
+    const s = readSettings()
+    s.projectionDisplay = descrie(d)
+    s.projectionDisplayId = d.id
+    writeSettings(s)
+    debugLog('[Ecrane] ecranul de proiecție ales:', d.id, `(${d.label || 'fără nume'})`)
+    urmaresteEcranul()
+    return listaEcranelor()
+  })
+
+  ipcMain.handle('screen:set-label', (_e, id: number, eticheta: string) => {
+    const ecrane = screen.getAllDisplays()
+    const d = ecrane.find(x => x.id === id)
+    if (!d) return listaEcranelor()
+    const s = readSettings()
+    const text = String(eticheta ?? '').trim().slice(0, 40)
+    const restul = (s.displayLabels ?? []).filter(l => gaseste(l.ecran, ecrane)?.id !== d.id)
+    s.displayLabels = text ? [...restul, { ecran: descrie(d), eticheta: text }] : restul
+    writeSettings(s)
+    return listaEcranelor()
+  })
+
+  // „Arată etichetele”: 3 secunde, pe fiecare monitor, mare, numele lui.
+  ipcMain.handle('screen:identify', () => {
+    const s = readSettings()
+    const ecrane = screen.getAllDisplays()
+    const esc = (t: string) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
+    for (const d of ecrane) {
+      const e = descrie(d)
+      const titlu = etichetaEcranului(d, s) || e.label || 'Ecran fără nume'
+      const detalii = [e.label, `${e.w}×${e.h}`, areGeaman(d, ecrane) ? 'identic cu alt ecran' : '']
+        .filter(Boolean).join(' · ')
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+        html,body{margin:0;height:100%;background:rgba(10,10,30,.88);color:#fff;font-family:system-ui,sans-serif;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+        h1{font-size:9vw;margin:0 4vw;line-height:1.1}p{font-size:2.6vw;opacity:.7;margin-top:2vh}
+        </style></head><body><h1>${esc(titlu)}</h1><p>${esc(detalii)}</p></body></html>`
+      const w = new BrowserWindow({
+        ...d.bounds, frame: false, transparent: true, alwaysOnTop: true, focusable: false,
+        skipTaskbar: true, resizable: false, movable: false, show: false, hasShadow: false,
+      })
+      w.setAlwaysOnTop(true, 'screen-saver')
+      w.setIgnoreMouseEvents(true)
+      w.once('ready-to-show', () => { if (!w.isDestroyed()) w.showInactive() })
+      void w.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`)
+      setTimeout(() => { if (!w.isDestroyed()) w.destroy() }, 3000)
+    }
   })
 
   // ── Category CRUD ─────────────────────────────────────────────────────────
@@ -2552,7 +2731,8 @@ app.whenReady().then(() => {
     // isWinAlive — la deschide/închide/deschide rapid, instanța poate fi distrusă
     // dar încă ne-null-ificată (race cu evenimentul 'closed')
     if (isWinAlive(projectionWin)) {
-      projectionWin.focus()
+      // ascunsă cât își așteaptă ecranul: focus() ar scoate-o peste operator
+      if (!asteptEcranul) projectionWin.focus()
       // Already open & ready: send immediately
       sendSlideToProjection(idx)
       // Tastatura rămâne la operator, ca la crearea ferestrei: altfel, după un ceas
@@ -2600,7 +2780,7 @@ app.whenReady().then(() => {
     if (!isWinAlive(projectionWin)) {
       createProjectionWindow()
       await waitForProjectionReady()
-    } else {
+    } else if (!asteptEcranul) {
       projectionWin.focus()
     }
     if (isWinAlive(projectionWin)) projectionWin.webContents.send(channel, data)
@@ -3171,9 +3351,22 @@ app.whenReady().then(() => {
     win?.webContents.send('video:error', msg)
   })
 
-  screen.on('display-removed', (_e, d) => ecranDeconectat(d))
-  screen.on('display-added', () => ecranSchimbat())
-  screen.on('display-metrics-changed', () => ecranSchimbat())
+  screen.on('display-removed', (_e, d) => { ecranDeconectat(d); urmaresteEcranulCurand() })
+  screen.on('display-added', () => urmaresteEcranulCurand())
+  screen.on('display-metrics-changed', () => urmaresteEcranulCurand())
+
+  // Setările de dinainte de 1.8.3 țin ecranul doar după numărul dat de sistem. Cât
+  // timp numărul încă arată ecranul ales, îl păstrăm și după el însuși.
+  {
+    const s = readSettings()
+    const vechi = !s.projectionDisplay && s.projectionDisplayId != null
+      ? screen.getAllDisplays().find(d => d.id === s.projectionDisplayId) : undefined
+    if (vechi) {
+      s.projectionDisplay = descrie(vechi)
+      writeSettings(s)
+      debugLog('[Ecrane] ecranul ales, păstrat și după nume:', vechi.id, `(${vechi.label || 'fără nume'})`)
+    }
+  }
 
   createWindow()
 })

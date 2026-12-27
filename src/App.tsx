@@ -13,6 +13,7 @@ import {
     Loader,
     Lock,
     Monitor,
+    MonitorOff,
     Music,
     ListMusic,
     CloudDownload,
@@ -100,7 +101,7 @@ import type {
     PendingDecision,
     Presentation,
     PresShape,
-    DisplayInfo,
+    DisplayList,
     ProjectionTextData,
     SentMessage,
     Announcement,
@@ -406,6 +407,8 @@ function App() {
 
     // ── Projection state ──
     const [projecting, setProjecting] = useState(false);
+    /** Ecranul de proiecție ales nu e conectat (numele lui); null = totul e în regulă. */
+    const [ecranLipsa, setEcranLipsa] = useState<string | null>(null);
     const [projSlideIndex, setProjSlideIndex] = useState(0);
     // true = previzualizarea reflectă EXACT ce e pe proiector; false (în proiecție) = imn PREGĂTIT, încă neproiectat
     const [previewLive, setPreviewLive] = useState(false);
@@ -1432,17 +1435,22 @@ function App() {
         }
     }, [previewNumber, previewType, accStop]);
 
-    // Ecranul de proiecție a pierdut semnalul: proiecția se ascunde și revine singură.
-    useEffect(() => window.electron.projection.onScreen(({ conectat }) => {
-        showToast(conectat
-            ? t('Ecranul de proiecție a revenit.')
-            : t('Ecranul de proiecție s-a deconectat. Proiecția revine singură când se reconectează.'), 8000);
+    // Ecranul de proiecție ales nu e conectat: proiecția așteaptă ascunsă și revine
+    // singură; cât lipsește, caseta de sub colecții spune care ecran lipsește.
+    useEffect(() => window.electron.projection.onScreen(({ conectat, nume }) => {
+        if (conectat) {
+            setEcranLipsa(null);
+            showToast(t('Ecranul de proiecție a revenit.'), 5000);
+        } else {
+            setEcranLipsa(nume ?? '');
+        }
     }), [t]);
 
     // Listen for projection closed
     useEffect(() => {
         window.electron.projection.onClosed(() => {
             setProjecting(false);
+            setEcranLipsa(null);
             setProjSlideIndex(0);
             setPreviewLive(false);
             accStop(true);
@@ -2472,7 +2480,8 @@ function App() {
                             youtubePlaylist={youtubePlaylist}
                         />
                     )}
-                    <CasetaMesaje projecting={projecting} rev={mesajeRev}
+                    <CasetaMesaje projecting={projecting} rev={mesajeRev} ecranLipsa={ecranLipsa}
+                        onOpenSettings={() => setModalOpen('settings')}
                         onChanged={() => { loadHymns(); reincarcaCasetaRef.current?.(); }}
                         onReviewHymn={deschideEditorul} />
                     {/* Update banner */}
@@ -6357,7 +6366,8 @@ type ElementCaseta =
     | { fel: 'raspuns'; m: SentMessage & { unread: boolean } }
     | { fel: 'verdict'; d: PendingDecision }
     | { fel: 'anunt'; a: Announcement }
-    | { fel: 'powerpoint'; imnuri: HymnToReview[] };
+    | { fel: 'powerpoint'; imnuri: HymnToReview[] }
+    | { fel: 'ecran'; nume: string };
 
 /**
  * Caseta de sub colecții = singurul loc pentru ce e de citit și de hotărât (decizia
@@ -6370,15 +6380,20 @@ type ElementCaseta =
  * proiecție pornită) și continuă după repornire. În timpul proiecției caseta se
  * strânge la un rând, ca să nu tragă ochiul tehnicianului de pe strofe.
  */
-function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
+function CasetaMesaje({ projecting, rev, ecranLipsa, onOpenSettings, onChanged, onReviewHymn }: {
     projecting: boolean;
     rev: number;
+    /** Ecranul de proiecție ales nu e conectat: numele lui. Stă primul, și în timpul proiecției. */
+    ecranLipsa: string | null;
+    onOpenSettings: () => void;
     /** Ceva s-a schimbat (alegere, „Am citit”): lista de imnuri și semnele din ea se reîncarcă. */
     onChanged: () => void;
     onReviewHymn: (hymnId: number) => void;
 }) {
     const t = useT();
-    const [lista, setLista] = useState<ElementCaseta[]>([]);
+    const [listaServer, setLista] = useState<ElementCaseta[]>([]);
+    const lista = useMemo<ElementCaseta[]>(() => ecranLipsa !== null
+        ? [{ fel: 'ecran', nume: ecranLipsa }, ...listaServer] : listaServer, [ecranLipsa, listaServer]);
     const [idx, setIdx] = useState(0);
     const [intrebare, setIntrebare] = useState(false);
     const [tot, setTot] = useState(false);
@@ -6408,6 +6423,7 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
         ]);
     }, []);
     useEffect(() => { void incarca(); }, [incarca, rev]);
+    useEffect(() => { if (ecranLipsa !== null) setIdx(0); }, [ecranLipsa]);
 
     const curent = lista[Math.min(idx, Math.max(0, lista.length - 1))];
     useEffect(() => { setIntrebare(false); setTot(false); setEroare(''); }, [idx, curent]);
@@ -6449,6 +6465,17 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
 
     if (lista.length === 0 || !curent) return null;
 
+    if (projecting && ecranLipsa !== null) {
+        return (
+            <div className="caseta-mesaje ecran strans">
+                <MonitorOff className="icon-xs" />
+                {ecranLipsa
+                    ? t('Proiecția așteaptă ecranul „{nume}”: nu e conectat.', { nume: ecranLipsa })
+                    : t('Proiecția așteaptă ecranul ales: nu e conectat.')}
+            </div>
+        );
+    }
+
     if (projecting) {
         return (
             <div className="caseta-mesaje strans" title={t('Mesajele se citesc după proiecție.')}>
@@ -6469,6 +6496,8 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
             ? (curent.st.fel === 'oficial-nou'
                 ? t('Ai varianta ta la imnul ăsta, iar între timp a apărut una oficială nouă. Nu am schimbat nimic — alegi tu.')
                 : t('Am înlocuit varianta ta pentru că textul oficial era greșit. Ți-am păstrat-o — o poți pune la loc oricând.'))
+        : curent.fel === 'ecran'
+            ? t('Proiecția nu apare nicăieri până îl conectezi; apoi revine singură pe el, cu tot ce era pe ea. Dacă vrei să proiectezi pe alt ecran, alege-l din Setări → Proiecție.')
         : curent.fel === 'verdict'
             ? (curent.d.autoCleaned && curent.d.publishedAs
                 ? t('Imnul „{titlu}” e acum în colecția oficială: îl găsești la {unde}. Ca să nu-l ai de două ori, am șters copia din „{cat}”. Dacă vrei textul tău, îl poți modifica acolo, pe calculatorul tău.',
@@ -6497,6 +6526,7 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
         verdict: { icon: <Edit3 className="icon-xs" />, text: curent.fel === 'verdict' && curent.d.fel === 'imn' ? t('Imnul tău') : t('Corectura ta') },
         anunt: { icon: <Sparkles className="icon-xs" />, text: t('Noutate') },
         powerpoint: { icon: <Upload className="icon-xs" />, text: t('De citit') },
+        ecran: { icon: <MonitorOff className="icon-xs" />, text: t('Proiecție') },
     }[curent.fel];
 
     return (
@@ -6528,6 +6558,12 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
                 <div className="caseta-mesaje-titlu">{curent.st.category} #{curent.st.number} — {curent.st.titlu}</div>
             ) : curent.fel === 'verdict' ? (
                 <div className="caseta-mesaje-titlu">{curent.d.category} #{curent.d.number} — {curent.d.title}</div>
+            ) : curent.fel === 'ecran' ? (
+                <div className="caseta-mesaje-titlu">
+                    {curent.nume
+                        ? t('Ecranul „{nume}” nu e conectat', { nume: curent.nume })
+                        : t('Ecranul de proiecție ales nu e conectat')}
+                </div>
             ) : (
                 <div className="caseta-mesaje-titlu">
                     {t(curent.imnuri.length === 1
@@ -6588,6 +6624,9 @@ function CasetaMesaje({ projecting, rev, onChanged, onReviewHymn }: {
                 )}
                 {curent.fel === 'raspuns' && (
                     <button className="caseta-mesaje-link" onClick={() => setToateMesajele(true)}>{t('Toate mesajele')}</button>
+                )}
+                {curent.fel === 'ecran' && (
+                    <button className="caseta-mesaje-citit" onClick={onOpenSettings}>{t('Deschide Setările')}</button>
                 )}
             </div>
             {toateMesajele && <MessagesModal onClose={() => { setToateMesajele(false); void incarca(); onChanged(); }} />}
@@ -7118,7 +7157,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 <div className="sstack">
                                     <div className="field">
                                         <label>{t('Ecranul folosit')}</label>
-                                        <DisplayPicker settings={settings} onSave={saveSettings} />
+                                        <DisplayPicker />
                                     </div>
                                     {(['imnuri', 'biblia'] as const).map(tab => {
                                         // 1.2 în setări = mărimea obișnuită, arătată ca 100%
@@ -7769,7 +7808,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                                 <div className="help-shortcuts">
                                     <div className="help-row"><kbd>·</kbd>
-                                        <span><strong>{t('Nu apare nimic pe ecranul mare')}</strong> {t('— Setări → Proiecție → „Detectează ecrane" și alege ecranul corect.')}</span></div>
+                                        <span><strong>{t('Nu apare nimic pe ecranul mare')}</strong> {t('— Setări → Proiecție: alege ecranul corect; „Arată etichetele” îți arată pe fiecare monitor care e care.')}</span></div>
                                     <div className="help-row"><kbd>·</kbd>
                                         <span><strong>{t('Filmul merge fără sunet')}</strong> {t('— Setări → Proiecție → Sunetul videoclipurilor → „Detectează dispozitive" și alege ieșirea pe care e legat ecranul.')}</span></div>
                                     <div className="help-row"><kbd>·</kbd>
@@ -9897,34 +9936,69 @@ function DownloadFolderPicker({ settings, onSave }: {
     );
 }
 
-function DisplayPicker({ settings, onSave }: {
-    settings: AppSettings;
-    onSave: (p: Partial<AppSettings>) => void;
-}) {
+/**
+ * Ecranele conectate, recunoscute după ele însele (nume de la monitor + rezoluție),
+ * nu după numărul dat de sistem: Windows îl schimbă când reface ordinea ecranelor.
+ * Fiecare primește eticheta bisericii („Proiector sala”), păstrată pe ecran, nu pe număr.
+ * Avertismentul despre monitoarele identice stă doar lângă ele și doar cât sunt conectate.
+ */
+function DisplayPicker() {
     const t = useT();
-    const [displays, setDisplays] = useState<DisplayInfo[]>([]);
-    const [loaded, setLoaded] = useState(false);
+    const [lista, setLista] = useState<DisplayList | null>(null);
+    const incarca = useCallback(() => { void window.electron.screen.getDisplays().then(setLista); }, []);
+    useEffect(() => { incarca(); }, [incarca]);
+    if (!lista) return null;
+    const sistem = navigator.platform.includes('Mac') ? 'macOS' : navigator.platform.includes('Linux') ? 'Linux' : 'Windows';
 
     return (
         <div className="display-picker">
-            <button className="btn-sm" onClick={async () => {
-                const d = await window.electron.screen.getDisplays();
-                setDisplays(d);
-                setLoaded(true);
-            }}>{t('Detectează ecrane')}</button>
-            {loaded && (
-                <div className="display-list">
-                    {displays.map(d => (
-                        <button
-                            key={d.id}
-                            className={`display-btn ${settings.projectionDisplayId === d.id ? 'active' : ''}`}
-                            onClick={() => onSave({ projectionDisplayId: d.id })}
-                        >
-                            {d.label} ({d.width}×{d.height})
+            <div className="display-rows">
+                {lista.alesLipsa !== null && (
+                    <div className="display-row active lipsa">
+                        <div className="display-choose" aria-disabled>
+                            <MonitorOff className="icon-sm" />
+                            <span className="display-name">{lista.alesLipsa || t('Ecranul ales')}</span>
+                            <span className="display-meta">{t('nu e conectat acum; proiecția îl așteaptă')}</span>
+                        </div>
+                    </div>
+                )}
+                {lista.ecrane.map(d => (
+                    <div key={d.id} className={`display-row ${d.ales ? 'active' : ''}`}>
+                        <button className="display-choose" aria-pressed={d.ales}
+                            title={t('Proiectează pe acest ecran')}
+                            onClick={() => { void window.electron.screen.choose(d.id).then(setLista); }}>
+                            <Monitor className="icon-sm" />
+                            <span className="display-name">{d.eticheta || d.nume || t('Ecran fără nume')}</span>
+                            <span className="display-meta">
+                                {[d.eticheta ? d.nume : '', `${d.width}×${d.height}`,
+                                    d.internal ? t('ecranul laptopului') : d.isPrimary ? t('ecranul principal') : '']
+                                    .filter(Boolean).join(' · ')}
+                            </span>
+                            {d.ales && <span className="display-badge">{t('Proiecția')}</span>}
                         </button>
-                    ))}
-                </div>
-            )}
+                        <input key={`${d.id}:${d.eticheta}`} className="editor-input display-label"
+                            defaultValue={d.eticheta} maxLength={40}
+                            placeholder={t('Etichetă, ex. Proiector sala')}
+                            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                            onBlur={e => {
+                                const v = e.currentTarget.value.trim();
+                                if (v !== d.eticheta) void window.electron.screen.setLabel(d.id, v).then(setLista);
+                            }} />
+                        {d.geaman && (
+                            <p className="display-geaman">
+                                <AlertCircle className="icon-xs" />
+                                <span>{t('Identic cu alt ecran conectat: același model, aceeași rezoluție. AdventShow nu le poate deosebi, așa că le ia în ordinea dată de {sistem}, iar {sistem} o poate schimba. Dacă proiecția apare pe celălalt, apasă „Arată etichetele” și alege din nou.', { sistem })}</span>
+                            </p>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <div className="display-actions">
+                <button className="btn-sm" onClick={() => { void window.electron.screen.identify(); }}>
+                    {t('Arată etichetele')}
+                </button>
+                <button className="btn-sm" onClick={incarca}>{t('Detectează din nou')}</button>
+            </div>
         </div>
     );
 }

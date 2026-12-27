@@ -683,6 +683,17 @@
     border-color: rgba(167, 139, 250, 0.3);
 }
 
+/* Ecranul de proiecție lipsește: singura casetă care se vede și în timpul proiecției. */
+.caseta-mesaje.ecran {
+    background: rgba(251, 146, 60, 0.1);
+    border-color: rgba(251, 146, 60, 0.45);
+}
+.caseta-mesaje.ecran .caseta-mesaje-cap,
+.caseta-mesaje.ecran.strans { color: #fdba74; }
+.caseta-mesaje.ecran .caseta-mesaje-citit { background: #fdba74; color: #431407; }
+:root[data-theme="light"] .caseta-mesaje.ecran .caseta-mesaje-cap,
+:root[data-theme="light"] .caseta-mesaje.ecran.strans { color: #c2410c; }
+
 .caseta-mesaje.teanc {
     margin-bottom: 18px;
     box-shadow:
@@ -3108,6 +3119,71 @@ select optgroup {
     border-color: var(--accent);
     color: var(--accent);
 }
+
+/* Ecranele din Setări → Proiecție: un rând pe ecran, cu eticheta bisericii. */
+.display-picker .display-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.display-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: rgb(var(--fg-rgb) / 0.03);
+}
+
+.display-row.active { border-color: var(--accent); background: var(--bg-active); }
+.display-row.lipsa { border-style: dashed; }
+
+.display-choose {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 2px;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.display-row.lipsa .display-choose { cursor: default; }
+.display-name { font-size: 12px; font-weight: 600; }
+.display-meta { flex-basis: 100%; padding-left: 24px; font-size: 11px; color: var(--text-secondary); }
+.display-row.active .display-choose .icon-sm { color: var(--accent); }
+
+.display-badge {
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+}
+
+.display-label { font-size: 12px; padding: 5px 8px; }
+
+.display-geaman {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #fdba74;
+}
+.display-geaman .icon-xs { flex-shrink: 0; margin-top: 2px; }
+:root[data-theme="light"] .display-geaman { color: #c2410c; }
+
+.display-actions { display: flex; gap: 6px; }
 
 .import-msg {
     padding: 8px 12px;

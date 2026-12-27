@@ -186,6 +186,9 @@ contextBridge.exposeInMainWorld('electron', {
 
   screen: {
     getDisplays: () => ipcRenderer.invoke('screen:get-displays'),
+    choose: (id: number) => ipcRenderer.invoke('screen:choose', id),
+    setLabel: (id: number, eticheta: string) => ipcRenderer.invoke('screen:set-label', id, eticheta),
+    identify: () => ipcRenderer.invoke('screen:identify'),
   },
 
   openExternal: (url: string) => ipcRenderer.invoke('shell:open-external', url),
@@ -226,8 +229,8 @@ contextBridge.exposeInMainWorld('electron', {
       ipcRenderer.on('projection:closed', () => cb()),
     offClosed: () => ipcRenderer.removeAllListeners('projection:closed'),
     // ecranul de proiecție s-a deconectat / a revenit (proiecția revine singură)
-    onScreen: (cb: (data: { conectat: boolean }) => void) => {
-      const h = (_e: unknown, data: { conectat: boolean }) => cb(data)
+    onScreen: (cb: (data: { conectat: boolean; nume?: string }) => void) => {
+      const h = (_e: unknown, data: { conectat: boolean; nume?: string }) => cb(data)
       ipcRenderer.on('projection:screen', h)
       return () => { ipcRenderer.removeListener('projection:screen', h) }
     },
