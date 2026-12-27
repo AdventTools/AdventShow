@@ -1,18 +1,25 @@
 # Changelog — AdventShow
 
+## v1.8.2 (27 Decembrie 2026)
+
+### Modificări
+- Marcajele de sincronizare foarte vechi, salvate pe calculator înainte de versiunea 1.6.16 și netrimise niciodată, nu mai trec înaintea celor publicate: imnul pornește pe marcajele bune, cu introducerea la pian.
+- Parola de administrare e păstrată acum pe calculator într-o formă care nu mai poate fi ghicită înapoi, iar parola universală din versiunile vechi nu mai deschide nimic. Parola dumneavoastră rămâne aceeași; dacă o uitați, se resetează ca până acum, prin „Am uitat parola”.
+
+---
+
+## Nepublicat
+
+_(nimic încă)_
+
+---
+
 ## v1.8.1 (26 Decembrie 2026)
 
 ### Modificări
 - Un imn trimis autorilor care ajunsese deja la ei nu mai e trimis încă o dată când serverul pierde altul din același lot; nici imnurile fără text nu mai pleacă.
 - AdventShow are o iconiță nouă, proprie: lumina unui proiector care ajunge pe ecran. O vedeți pe desktop, în bara de jos, în meniul de aplicații și în pagina „Despre”.
 - În engleză, și bara de jos din timpul proiecției scrie „Verse 1”, „Chorus”, ca previzualizarea (rămăsese „Strofa 1”, „Refren”).
-
----
-
-## Nepublicat
-
-- Marcajele de sincronizare foarte vechi, salvate pe calculator înainte de versiunea 1.6.16 și netrimise niciodată, nu mai trec înaintea celor publicate: imnul pornește pe marcajele bune, cu introducerea la pian.
-- Parola de administrare e păstrată acum pe calculator într-o formă care nu mai poate fi ghicită înapoi, iar parola universală din versiunile vechi nu mai deschide nimic. Parola dumneavoastră rămâne aceeași; dacă o uitați, se resetează ca până acum, prin „Am uitat parola”.
 
 ---
 
