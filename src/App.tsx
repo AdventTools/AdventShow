@@ -6631,6 +6631,9 @@ function CasetaMesaje({ projecting, rev, ecranLipsa, onOpenSettings, onChanged, 
         const raspunsuri = (m as (SentMessage & { unread: boolean })[]).filter(x => x.unread)
             .sort((x, y) => (x.replied_at ?? '').localeCompare(y.replied_at ?? ''));
         const anunturi = [...a].sort((x, y) => x.created_at.localeCompare(y.created_at));
+        // `shown` din fișier are deja secundele trimise; în plus rămân doar cele netrimise,
+        // altfel după fiecare verificare la hangar aceleași secunde s-ar număra de două ori.
+        setInPlus({ ...netrimis.current });
         setLista([
             ...st.map(s => ({ fel: 'alegere' as const, st: s })),
             ...raspunsuri.map(m => ({ fel: 'raspuns' as const, m })),

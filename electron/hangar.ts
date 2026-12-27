@@ -527,7 +527,8 @@ export async function refreshMessages(deps: HangarDeps): Promise<boolean> {
         title: String(a.title ?? ''),
         body: String(a.body),
         important: a.important === true || a.important === 1,
-        min_seconds: Math.max(0, Math.min(600, Number(a.min_seconds) || 0)),
+        // Fără plafon: cât cere autorul în hangar, atât (decizia ownerului, 2026-12-27).
+        min_seconds: Math.max(0, Number.isFinite(Number(a.min_seconds)) ? Number(a.min_seconds) : 0),
         until: typeof a.until === 'string' ? a.until : null,
         created_at: String(a.created_at ?? ''),
       }));
