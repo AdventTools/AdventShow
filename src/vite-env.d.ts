@@ -299,6 +299,16 @@ export interface SyncWorkItem {
   hint?: [number, number, number][];
 }
 
+/** Ce a pus peste setări fișierul încărcat (`electron/settingsTransfer.ts`). */
+export type SettingsImportResult =
+  | { eroare: 'nu-e-fisier-setari' | 'versiune-noua' }
+  | {
+      fisier: string;
+      grupe: ('culori' | 'fundal' | 'fundalImnuri' | 'fundalBiblia' | 'interfata' | 'acompaniament' | 'biserica')[];
+      lipsa: { fisier: string; unde: 'fundal' | 'fundalImnuri' | 'fundalBiblia' }[];
+      setari: AppSettings;
+    };
+
 export interface AppSettings {
   projectionDisplayId?: number;
   bgType?: BgType;
@@ -336,6 +346,8 @@ export interface AppSettings {
   /** Avansul la play sincronizat; 3000 e doar implicitul, alegerea se păstrează. */
   syncTitleDelayMs?: number;
   syncLeadMs?: number;
+  /** Bara cu taste de jos din fereastra principală; implicit vizibilă. */
+  showKeyBar?: boolean;
   debugLog?: boolean; // enable detailed debug logging to file
   windowBounds?: { x: number; y: number; width: number; height: number };
   windowMaximized?: boolean; // true = fereastra era maximizată la ultima închidere
@@ -437,6 +449,10 @@ export interface IElectronAPI {
     get: () => Promise<AppSettings>;
     set: (patch: Partial<AppSettings>) => Promise<void>;
     setUiZoom: (factor: number) => Promise<void>;
+    /** Salvează setările care se pot muta pe alt calculator; null = renunțat. */
+    exportToFile: () => Promise<{ fisier: string; imagini: number; imaginiLipsa: string[] } | null>;
+    /** Încarcă setările dintr-un fișier; null = renunțat. */
+    importFromFile: () => Promise<SettingsImportResult | null>;
     /** Doar în fereastra de proiecție: setările salvate, după fiecare schimbare. */
     onChanged: (cb: (settings: AppSettings) => void) => void;
     offChanged: () => void;

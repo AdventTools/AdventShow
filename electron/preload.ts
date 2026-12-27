@@ -88,6 +88,8 @@ contextBridge.exposeInMainWorld('electron', {
     get: () => ipcRenderer.invoke('settings:get'),
     set: (patch: Record<string, unknown>) => ipcRenderer.invoke('settings:set', patch),
     setUiZoom: (factor: number) => ipcRenderer.invoke('settings:set-ui-zoom', factor),
+    exportToFile: () => ipcRenderer.invoke('settings:export'),
+    importFromFile: () => ipcRenderer.invoke('settings:import'),
     onChanged: (cb: (settings: Record<string, unknown>) => void) =>
       ipcRenderer.on('settings:changed', (_e, s) => cb(s)),
     offChanged: () => ipcRenderer.removeAllListeners('settings:changed'),

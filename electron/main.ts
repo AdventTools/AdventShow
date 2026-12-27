@@ -53,6 +53,7 @@ import {
 } from './contrib'
 import { checkAdminPassword, hashAdminPassword } from './adminPassword'
 import { areGeaman, descrie, EcranSalvat, gaseste } from './displays'
+import { aplicaImport, construiesteExport, IMAGINE_MAXIMA } from './settingsTransfer'
 import { maybeSendRegistration, pendingUnlock, sendUnlockRequest, verifyUnlockCode, RegistryDeps } from './registry'
 import {
   AccompanimentDeps, AccompanimentManifest, accompanimentDir, cachedManifest,
@@ -202,6 +203,7 @@ interface AppSettings {
   // administratorul se păstrează aici și nu se resetează niciodată singur.
   syncTitleDelayMs?: number      // cât mai stă titlul după ce pornește introducerea
   syncLeadMs?: number            // cu cât înainte de sfârșitul secțiunii apare următoarea
+  showKeyBar?: boolean           // bara cu taste de jos din fereastra principală; implicit vizibilă
 }
 
 /**
@@ -2096,6 +2098,53 @@ app.whenReady().then(() => {
   ipcMain.handle('settings:set-ui-zoom', (_e, factor: number) => {
     const f = Math.max(0.5, Math.min(3, Number(factor) || 1))
     if (isWinAlive(win)) win.webContents.setZoomFactor(f)
+  })
+
+  // ── Setările într-un fișier (mutare pe alt calculator, `settingsTransfer.ts`) ──
+  ipcMain.handle('settings:export', async () => {
+    const zi = new Date()
+    const nume = `AdventShow-setari-${String(zi.getDate()).padStart(2, '0')}-${String(zi.getMonth() + 1).padStart(2, '0')}-${zi.getFullYear()}.json`
+    const ales = await dialog.showSaveDialog(win!, {
+      defaultPath: path.join(app.getPath('documents'), nume),
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    })
+    if (ales.canceled || !ales.filePath) return null
+    const { fisier, imagini, imaginiLipsa } = construiesteExport(readSettings() as Record<string, unknown>, cale => {
+      try { return fs.statSync(cale).size > IMAGINE_MAXIMA ? null : fs.readFileSync(cale) } catch { return null }
+    }, app.getVersion())
+    fs.writeFileSync(ales.filePath, JSON.stringify(fisier), 'utf-8')
+    debugLog('[Setări] Salvate în fișier:', ales.filePath, `imagini=${imagini}`, `lipsă=${imaginiLipsa.length}`)
+    return { fisier: path.basename(ales.filePath), imagini, imaginiLipsa: imaginiLipsa.map(c => path.basename(c)) }
+  })
+  ipcMain.handle('settings:import', async () => {
+    const ales = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }] })
+    if (ales.canceled || !ales.filePaths[0]) return null
+    let brut: unknown
+    try { brut = JSON.parse(fs.readFileSync(ales.filePaths[0], 'utf-8')) } catch { return { eroare: 'nu-e-fisier-setari' as const } }
+    // Imaginile din fișier stau în userData/fundaluri; aceeași imagine nu se dublează.
+    const dir = path.join(app.getPath('userData'), 'fundaluri')
+    const scrieImagine = (nume: string, date: Buffer) => {
+      fs.mkdirSync(dir, { recursive: true })
+      const curat = path.basename(nume).replace(/[^\p{L}\p{N}._ -]/gu, '_') || 'fundal'
+      const ext = path.extname(curat), baza = curat.slice(0, curat.length - ext.length)
+      for (let i = 0; ; i++) {
+        const tinta = path.join(dir, i === 0 ? curat : `${baza}-${i}${ext}`)
+        if (!fs.existsSync(tinta)) { fs.writeFileSync(tinta, date); return tinta }
+        if (fs.readFileSync(tinta).equals(date)) return tinta
+      }
+    }
+    try {
+      const r = aplicaImport(readSettings() as Record<string, unknown>, brut, scrieImagine, cale => fs.existsSync(cale))
+      const nou = r.setari as AppSettings
+      writeSettings(nou)
+      if (isWinAlive(projectionWin)) projectionWin.webContents.send('settings:changed', nou)
+      if (isWinAlive(win) && nou.uiZoom) win.webContents.setZoomFactor(Math.max(0.5, Math.min(3, nou.uiZoom)))
+      debugLog('[Setări] Încărcate din fișier:', r.grupe.join(', '), `lipsă=${r.lipsa.length}`)
+      return { fisier: path.basename(ales.filePaths[0]), grupe: r.grupe, lipsa: r.lipsa, setari: nou }
+    } catch (e) {
+      const cod = (e as Error).message === 'versiune-noua' ? 'versiune-noua' as const : 'nu-e-fisier-setari' as const
+      return { eroare: cod }
+    }
   })
 
   // ── Acompaniament instrumental ─────────────────────────────────────────────

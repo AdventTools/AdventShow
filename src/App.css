@@ -374,32 +374,34 @@
     border-color: var(--green);
 }
 
-/* Keyboard hints */
-.kbd-hints {
+/* Bara cu taste de jos (KeyBar): tastele care merg acum */
+.key-bar {
+    flex-shrink: 0;
+    height: 34px;
     display: flex;
     align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-    /* Scurtăturile sunt ale tabului deschis, deci lungimea lor variază. Fără
-       spațiul ăsta se lipeau de butonul „Setări" când textul era mai lung. */
-    margin-left: 12px;
+    gap: 18px;
+    padding: 0 16px;
+    background: var(--bg-header);
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    white-space: nowrap;
 }
-
-.kbd-hints kbd {
-    font-size: 9px;
-    font-family: 'SF Mono', 'Consolas', monospace;
-    background: rgb(var(--fg-rgb) / 0.08);
-    border: 1px solid rgb(var(--fg-rgb) / 0.15);
-    border-radius: 3px;
-    padding: 1px 5px;
-    color: var(--text-secondary);
+.key-bar-state { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: rgb(var(--fg-rgb) / 0.45); flex-shrink: 0; }
+.key-bar-state.live { color: var(--green); }
+.key-bar-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+.key-bar-items { display: flex; align-items: center; gap: 18px; min-width: 0; overflow: hidden; }
+.key-bar-item { display: inline-flex; align-items: center; gap: 4px; color: rgb(var(--fg-rgb) / 0.62); flex-shrink: 0; }
+.key-bar kbd {
+    font: 600 11px 'SF Mono', Consolas, monospace;
+    background: rgb(var(--fg-rgb) / 0.07);
+    border: 1px solid rgb(var(--fg-rgb) / 0.16);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--text-primary);
 }
-
-.kbd-hints span {
-    font-size: 9px;
-    color: rgb(var(--fg-rgb) / 0.50);
-    margin-right: 4px;
-}
+.key-bar-help { margin-left: auto; flex-shrink: 0; padding: 0; border: 0; background: none; font-size: 12px; color: rgb(var(--fg-rgb) / 0.5); cursor: pointer; }
+.key-bar-help:hover { color: var(--text-primary); text-decoration: underline; }
 
 /* ── Toast global (dreapta-jos) ── */
 .toast-stack {
@@ -2870,6 +2872,16 @@
    O coloană lizibilă, ca în setările sistemului: titlul paginii, apoi carduri, iar în
    carduri rânduri „ce reglezi” la stânga și reglajul la dreapta. Fiecare card are un
    singur subiect; explicațiile stau scurte, sub titlu sau sub eticheta rândului. */
+/* Previzualizarea din Setări: stă sus cât derulezi pagina */
+.spreview-sticky { position: sticky; top: 0; z-index: 5; margin: -8px 0; padding: 8px 0; background: var(--bg-sidebar); }
+.spreview { display: flex; gap: 20px; align-items: flex-start; padding: 14px; background: rgb(var(--fg-rgb) / 0.03); }
+.spreview-box { position: relative; flex-shrink: 0; overflow: hidden; border-radius: 6px; background: #000; box-shadow: 0 0 0 1px rgb(var(--fg-rgb) / 0.12); }
+.spreview-box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+.spreview-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-top: 2px; }
+.spreview-side h3 { margin: 0; font-size: 14px; font-weight: 650; color: var(--text-primary); }
+.spreview-side p { margin: 0 0 4px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.spreview-side .sseg { align-self: flex-start; }
+
 .spage { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
 .spage-head h2 { margin: 0; font-size: 22px; font-weight: 700; color: var(--text-primary); }
 .spage-head p { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); max-width: 64ch; }
@@ -3008,6 +3020,20 @@
 }
 .sbtn-link:hover:not(:disabled) { color: var(--text-primary); text-decoration: underline; }
 .sbtn-link:disabled { opacity: 0.35; cursor: default; }
+.sbtn-inline { display: inline; padding: 0; height: auto; font-size: inherit; text-decoration: underline; }
+.scard-msg { margin: 0 18px 14px; }
+
+/* Rezultatul încărcării setărilor dintr-un fișier */
+.setari-incarcate .modal-body { display: flex; flex-direction: column; gap: 12px; }
+.setari-incarcate h3 { margin: 0; font-size: 16px; color: var(--text-primary); }
+.setari-incarcate p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary, rgb(var(--fg-rgb) / 0.75)); }
+.setari-incarcate-sursa { font-size: 12px !important; color: var(--text-muted) !important; }
+.setari-incarcate-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; font-size: 13px; color: var(--text-primary); }
+.setari-incarcate-lista li { display: flex; align-items: center; gap: 8px; }
+.setari-incarcate-lista svg { color: var(--green); flex-shrink: 0; }
+.setari-incarcate-lipsa { padding: 10px 12px; border-radius: 8px; font-size: 13px; line-height: 1.5; color: rgb(var(--fg-rgb) / 0.85); background: rgba(245 158 11 / 0.12); border: 1px solid rgba(245 158 11 / 0.4); }
+.setari-incarcate-nota { font-size: 12px !important; color: var(--text-muted) !important; }
+.setari-incarcate-actiuni { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 
 .supdate { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
 
@@ -4138,10 +4164,6 @@ select optgroup {
    Scurtăturile din colț ocupă ~390px și sunt oricum în Ajutor: sub 1760px lasă
    locul căutării (un laptop de 14" la 125% are 1536px). Sub 1360px nici fără ele
    nu încape totul cu eticheta LIVE, deci căutările coboară pe rândul 2. */
-@media (max-width: 1759px) {
-    .kbd-hints { display: none; }
-}
-
 @media (max-width: 1359px) {
     .header {
         flex-wrap: wrap;

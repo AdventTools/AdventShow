@@ -79,6 +79,7 @@ const Youtube = createLucideIcon('youtube', [
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import { etichetaSectiunii, initLang, setLang, useLang, useT } from './i18n';
+import { MESAJ_PREVIZUALIZARE, MESAJ_PREVIZUALIZARE_GATA, type MesajPrevizualizare } from './projectionPreview';
 import { versionsBetween } from './changelog';
 import { WhatsNewModal } from './WhatsNew';
 import { ProjectorController } from './ProjectorController';
@@ -94,6 +95,7 @@ import type {
     AccompanimentInfo,
     AccompanimentStats,
     AppSettings,
+    SettingsImportResult,
     BibleBook,
     BibleTranslationInfo,
     BibleVerse,
@@ -108,6 +110,7 @@ import type {
     PresShape,
     DisplayList,
     ProjectionTextData,
+    ProjectionSlideData,
     SentMessage,
     Announcement,
     SyncMarkerStatus,
@@ -427,6 +430,14 @@ function App() {
     // eticheta a ceea ce e LIVE pe ecran (capturată la proiectare) — ca badge-ul global
     // să arate imnul de pe proiector, nu previzualizarea „pregătită" a altui imn
     const [liveLabel, setLiveLabel] = useState('');
+    // Ce e pe ecranul mare (imn sau verset), pentru bara cu taste; rămâne valabil și
+    // când în previzualizare stă pregătit altceva.
+    const [liveKind, setLiveKind] = useState<'hymn' | 'bible' | null>(null);
+    useEffect(() => {
+        if (!projecting) setLiveKind(null);
+        else if (previewLive && previewType) setLiveKind(previewType);
+    }, [projecting, previewLive, previewType]);
+    const [showKeyBar, setShowKeyBar] = useState(true);
 
     // ── Acompaniament instrumental ──
     // Sunetul iese din fereastra PRINCIPALĂ, nu din cea de proiecție: proiectorul
@@ -653,6 +664,7 @@ function App() {
         window.electron.settings.get().then(s => {
             document.documentElement.dataset.theme = s.appTheme === 'light' ? 'light' : 'dark';
             initLang(s.uiLanguage);
+            setShowKeyBar(s.showKeyBar !== false);
             // „Ce e nou": o dată după fiecare actualizare. O instalare proaspătă n-are ce
             // vedea. Una venită de sub 1.6.1 nu știe de unde vine, deci vede doar versiunea
             // de acum. Versiunea se marchează văzută abia la închiderea ferestrei.
@@ -2421,20 +2433,6 @@ function App() {
                     <span className="header-btn-label">{t('Setări')}</span>
                 </button>
 
-                {/* Scurtăturile din colț sunt ale tabului deschis. Înainte scria peste tot
-                    «Enter previzualizare / proiecție», inclusiv la Ceas și la Anunțuri,
-                    unde nu există nici previzualizare, nici listă de parcurs. */}
-                <div className="kbd-hints">
-                    {({
-                        imnuri: [['/', t('caută')], ['↑↓', t('prin listă')], ['Enter', t('pregătește / proiectează')], ['A', t('acompaniament')], ['Esc', t('oprește')]],
-                        biblia: [['/', t('caută')], ['↑↓', t('verset cu verset')], ['Enter', t('pregătește / proiectează')], ['Esc', t('oprește')]],
-                        video: [[t('Spațiu'), t('pornește / oprește')], ['←→', t('sari 5 secunde')], ['↑↓', t('volum')], ['Esc', t('oprește')]],
-                        timer: [['Esc', t('oprește proiecția')]],
-                        mesaj: [['Esc', t('oprește proiecția')]],
-                    } as Record<Tab, [string, string][]>)[tab].map(([k, hint]) => (
-                        <Fragment key={k}><kbd>{k}</kbd><span>{hint}</span></Fragment>
-                    ))}
-                </div>
             </header>
 
             {/* ── Main content area (3-column layout) ── */}
@@ -2763,6 +2761,12 @@ function App() {
                 />
             )}
 
+            {showKeyBar && (
+                <KeyBar tab={tab} projecting={projecting} liveKind={liveKind}
+                    preparedWaiting={projecting && !previewLive && previewSections.length > 0}
+                    videoLoaded={!!videoUrl} onHelp={() => setModalOpen('help')} />
+            )}
+
             {/* ── Context Menu ── */}
             {contextMenu && (
                 <ContextMenu
@@ -2788,7 +2792,11 @@ function App() {
             {(modalOpen === 'settings' || modalOpen === 'help') && (
                 <SettingsModal
                     initialTab={modalOpen === 'help' ? 'ajutor' : 'ecran'}
-                    onClose={() => { setModalOpen(null); reincarcaCasetaRef.current?.(); }}
+                    onClose={() => {
+                        setModalOpen(null);
+                        reincarcaCasetaRef.current?.();
+                        window.electron.settings.get().then(s => setShowKeyBar(s.showKeyBar !== false));
+                    }}
                     onCategoriesChanged={loadCategories}
                     onHymnsChanged={loadHymns}
                     onChangePassword={() => { setModalOpen(null); setSetPwOpen('change'); }}
@@ -6045,6 +6053,210 @@ function PasswordModal({
     );
 }
 
+// Exemplele previzualizării: text real din baza de date (Imnuri Creștine 1, Ioan 3:16).
+const PREVIZ_IMN: ProjectionSlideData = {
+    sections: [
+        { id: 0, hymn_id: 0, order_index: 0, type: 'strofa', text: 'Plecați-vă lui Dumnezeu,\nPopoare-oriunde vă găsiți;\nEl ni L-a dat pe Fiul Său,\nCunoașteți-L și Îi serviți!' },
+        { id: 0, hymn_id: 0, order_index: 1, type: 'strofa', text: 'Veniți ‘nainte-I mulțumind!\nEl ne-a făcut, nu singuri, noi\nȘi, când umblam noi rătăcind,\nLa turma Lui ne-aduse-apoi.' },
+    ],
+    currentIndex: 0,
+    hymnTitle: 'Plecați-vă lui Dumnezeu',
+    hymnNumber: '1',
+    contentType: 'hymn',
+};
+const PREVIZ_VERSET: ProjectionSlideData = {
+    sections: [{ id: 0, hymn_id: 0, order_index: 0, type: 'strofa', text: 'Fiindcă atât de mult a iubit Dumnezeu lumea, că a dat pe singurul Lui Fiu, pentru ca oricine crede în El să nu piară, ci să aibă viața veșnică.' }],
+    currentIndex: 0,
+    hymnTitle: 'Ioan 3',
+    hymnNumber: '',
+    contentType: 'bible',
+    bibleRef: 'Ioan 3:16',
+};
+
+/**
+ * Cum arată pe ecranul mare: chiar pagina de proiecție, la mărimea ecranului ales,
+ * micșorată într-un iframe (`projectionPreview.ts`). Primește setările de acum, deci
+ * se schimbă pe loc la culori, fonturi, mărime și fundal.
+ */
+function PrevizualizareProiectie({ settings }: { settings: AppSettings }) {
+    const t = useT();
+    const [fel, setFel] = useState<'imn' | 'verset'>('imn');
+    const [ecran, setEcran] = useState({ w: 1920, h: 1080 });
+    const [gata, setGata] = useState(false);
+    const frameRef = useRef<HTMLIFrameElement>(null);
+    const LATIME = 360;
+
+    useEffect(() => {
+        // Fereastra de proiecție are mărimea ecranului în pixeli logici: un ecran 4K
+        // merge de obicei la 200%, deci se socotește la jumătate.
+        window.electron.screen.getDisplays().then(l => {
+            const a = l.ecrane.find(e => e.ales);
+            if (a && a.width > 0 && a.height > 0) {
+                const f = a.width > 2560 ? 2 : 1;
+                setEcran({ w: Math.round(a.width / f), h: Math.round(a.height / f) });
+            }
+        }).catch(() => { });
+        const onMesaj = (e: MessageEvent) => {
+            if (e.source === frameRef.current?.contentWindow && e.data?.tip === MESAJ_PREVIZUALIZARE_GATA) setGata(true);
+        };
+        window.addEventListener('message', onMesaj);
+        return () => window.removeEventListener('message', onMesaj);
+    }, []);
+
+    useEffect(() => {
+        const m: MesajPrevizualizare = { tip: MESAJ_PREVIZUALIZARE, setari: settings, slide: fel === 'imn' ? PREVIZ_IMN : PREVIZ_VERSET };
+        frameRef.current?.contentWindow?.postMessage(m, '*');
+    }, [settings, fel, gata]);
+
+    const scara = LATIME / ecran.w;
+    const src = `${window.location.href.split(/[?#]/)[0]}?mode=preview`;
+    return (
+        <div className="spreview-sticky">
+            <section className="scard spreview">
+                <div className="spreview-box" style={{ width: LATIME, height: Math.round(ecran.h * scara) }}>
+                    <iframe ref={frameRef} src={src} title={t('Cum arată pe ecranul mare')} tabIndex={-1} aria-hidden="true"
+                        style={{ width: ecran.w, height: ecran.h, transform: `scale(${scara})` }} />
+                </div>
+                <div className="spreview-side">
+                    <h3>{t('Cum arată pe ecranul mare')}</h3>
+                    <p>{t('Se schimbă pe loc când modifici ceva mai jos.')}</p>
+                    <div className="sseg">
+                        <button className={fel === 'imn' ? 'on' : ''} onClick={() => setFel('imn')}>{t('Imn')}</button>
+                        <button className={fel === 'verset' ? 'on' : ''} onClick={() => setFel('verset')}>{t('Verset')}</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    );
+}
+
+/**
+ * Bara cu taste de jos: doar tastele care merg acum, după fila deschisă și după ce
+ * e pe ecranul mare. Tastele sunt cele din Ajutor; bara doar le arată.
+ */
+function KeyBar({ tab, projecting, liveKind, preparedWaiting, videoLoaded, onHelp }: {
+    tab: Tab;
+    projecting: boolean;
+    liveKind: 'hymn' | 'bible' | null;
+    preparedWaiting: boolean;
+    videoLoaded: boolean;
+    onHelp: () => void;
+}) {
+    const t = useT();
+    const sp = t('Spațiu');
+    const stinge: [string[], string] = [['Esc'], t('stinge ecranul mare')];
+    let taste: [string[], string][];
+    if (tab === 'video') {
+        taste = videoLoaded
+            ? [[[sp], t('pornește / oprește')], [['←', '→'], t('5 secunde (30 cu Shift)')], [['↑', '↓'], t('volumul')], [['M'], t('fără sunet')]]
+            : [];
+        if (projecting) taste.push(stinge);
+    } else if (tab === 'timer') {
+        taste = projecting ? [stinge] : [];
+    } else if (tab === 'mesaj') {
+        taste = projecting ? [[['←', '→'], t('slide-urile prezentării proiectate')], stinge] : [];
+    } else if (projecting) {
+        taste = [
+            [['→', sp], liveKind === 'bible' ? t('versetul următor') : t('strofa următoare')],
+            [['←'], t('înapoi')],
+            [['+', '−'], t('mărimea textului')],
+        ];
+        if (preparedWaiting) taste.push([['Enter'], t('pune pe ecran ce ai pregătit')]);
+        taste.push(stinge);
+    } else if (tab === 'biblia') {
+        taste = [[['/'], t('caută')], [['↑', '↓'], t('verset cu verset')], [['Enter'], t('pregătește, încă o dată pune pe ecran')]];
+    } else {
+        taste = [[['/'], t('caută')], [['↑', '↓'], t('prin listă')], [['Enter'], t('pregătește, încă o dată pune pe ecran')], [['A'], t('cu acompaniament')]];
+    }
+    return (
+        <div className="key-bar">
+            <span className={`key-bar-state ${projecting ? 'live' : ''}`}>
+                {projecting && <span className="key-bar-dot" />}
+                {projecting ? t('În proiecție') : t('Nimic pe ecran')}
+            </span>
+            <div className="key-bar-items">
+                {taste.map(([k, text]) => (
+                    <span key={text} className="key-bar-item">
+                        {k.map(x => <kbd key={x}>{x}</kbd>)} {text}
+                    </span>
+                ))}
+            </div>
+            <button className="key-bar-help" onClick={onHelp}>{t('Toate tastele în Ajutor')}</button>
+        </div>
+    );
+}
+
+/** Ce a adus fișierul de setări și ce lipsește pe calculatorul ăsta. */
+function SetariIncarcateModal({ rezultat, onFundal, onClose }: {
+    rezultat: SettingsImportResult;
+    onFundal: () => void;
+    onClose: () => void;
+}) {
+    const t = useT();
+    useEffect(() => {
+        // Captură: Esc închide doar fereastra asta, nu și Setările de sub ea.
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape' && e.key !== 'Enter') return;
+            e.preventDefault();
+            e.stopPropagation();
+            onClose();
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [onClose]);
+
+    const grupe: Record<string, string> = {
+        culori: t('Culorile, fonturile și mărimea textului'),
+        fundal: t('Fundalul general'),
+        fundalImnuri: t('Fundalul de la Imnuri'),
+        fundalBiblia: t('Fundalul de la Biblie'),
+        interfata: t('Tema, limba și mărimea ferestrei'),
+        acompaniament: t('Volumul și sincronizarea acompaniamentului'),
+        biserica: t('Datele bisericii'),
+    };
+    const unde: Record<string, string> = {
+        fundal: t('Fundalul general a rămas cel de până acum.'),
+        fundalImnuri: t('Fundalul de la Imnuri a rămas cel de până acum.'),
+        fundalBiblia: t('Fundalul de la Biblie a rămas cel de până acum.'),
+    };
+
+    return (
+        <div className="modal-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+            <div className="modal-dialog modal-sm setari-incarcate" role="dialog" aria-label={t('Setările au fost încărcate')}>
+                {'eroare' in rezultat ? (
+                    <div className="modal-body">
+                        <h3>{t('Fișierul nu a putut fi încărcat')}</h3>
+                        <p>{rezultat.eroare === 'versiune-noua'
+                            ? t('Fișierul a fost făcut cu o versiune mai nouă a aplicației. Actualizați aplicația, apoi încercați din nou.')
+                            : t('Fișierul ales nu e o copie a setărilor AdventShow. Nu s-a schimbat nimic.')}</p>
+                        <div className="setari-incarcate-actiuni">
+                            <button className="sbtn sbtn-primary" onClick={onClose}>{t('Bine')}</button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className="modal-body">
+                        <h3>{t('Setările au fost încărcate')}</h3>
+                        <p className="setari-incarcate-sursa">{t('Din fișierul „{fisier}”', { fisier: rezultat.fisier })}</p>
+                        <ul className="setari-incarcate-lista">
+                            {rezultat.grupe.map(g => <li key={g}><Check className="icon-xs" /> {grupe[g]}</li>)}
+                        </ul>
+                        {rezultat.lipsa.map((l, i) => (
+                            <div key={i} className="setari-incarcate-lipsa">
+                                {t('Lipsește pe acest calculator „{fisier}”.', { fisier: l.fisier })} {unde[l.unde]}
+                            </div>
+                        ))}
+                        <p className="setari-incarcate-nota">{t('Ecranele, ieșirea sunetului și parola au rămas cele de pe acest calculator.')}</p>
+                        <div className="setari-incarcate-actiuni">
+                            {rezultat.lipsa.length > 0 && <button className="sbtn" onClick={onFundal}>{t('Deschide Fundal')}</button>}
+                            <button className="sbtn sbtn-primary" onClick={onClose}>{t('Bine')}</button>
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
 function ConfirmModal({ message, onAnswer }: { message: string; onAnswer: (ok: boolean) => void }) {
     const t = useT();
     const okRef = useRef<HTMLButtonElement>(null);
@@ -7102,6 +7314,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
     const [feedbackKind, setFeedbackKind] = useState<'bug' | 'suggestion' | null>(null);
     const [pendingFeedback, setPendingFeedback] = useState(0);
     const [messagesOpen, setMessagesOpen] = useState(false);
+    const [setariIncarcate, setSetariIncarcate] = useState<SettingsImportResult | null>(null);
 
     useEffect(() => {
         window.electron.settings.get().then(s => setSettings(s));
@@ -7173,6 +7386,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 <h2>{t('Ecran și text')}</h2>
                                 <p>{t('Pe ce ecran iese proiecția și cum arată textul pe el.')}</p>
                             </header>
+                            <PrevizualizareProiectie settings={settings} />
 
                             <section className="scard">
                                 <div className="scard-head">
@@ -7271,6 +7485,7 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 <h2>{t('Fundal')}</h2>
                                 <p>{t('Ce se vede în spatele textului pe ecranul mare. Peste imagine sau video se pune singur un voal întunecat, ca textul să rămână lizibil.')}</p>
                             </header>
+                            <PrevizualizareProiectie settings={settings} />
 
                             <section className="scard">
                                 <div className="scard-head">
@@ -7398,6 +7613,16 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                         </select>
                                     </div>
                                 </div>
+                                <label className="srow srow-click">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Bara cu taste')}</div>
+                                        <div className="srow-hint">{t('Rândul de jos din fereastra principală, cu tastele care merg în acel moment.')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <input type="checkbox" className="sswitch" checked={settings.showKeyBar !== false}
+                                            onChange={e => saveSettings({ showKeyBar: e.target.checked })} />
+                                    </div>
+                                </label>
                             </section>
 
                             <section className="scard">
@@ -7510,10 +7735,14 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                             <section className="scard">
                                 <div className="scard-head">
                                     <h3>{t('Copie de siguranță')}</h3>
-                                    <p>{t('Salvează imnurile într-un fișier, ca să le poți muta pe alt calculator sau să le recuperezi. Încărcarea unei copii adaugă peste ce ai deja.')}</p>
+                                    <p>{t('Ca să recuperezi ce ai lucrat sau să muți totul pe alt calculator, de exemplu de pe laptopul de acasă pe cel din sală.')}</p>
                                 </div>
-                                <div className="scard-body">
-                                    <div className="sbtns">
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Imnurile')}</div>
+                                        <div className="srow-hint">{t('Imnurile tale și corecturile. Încărcarea adaugă peste ce ai deja.')}</div>
+                                    </div>
+                                    <div className="srow-control">
                                         <button className="sbtn" onClick={async () => {
                                             const p = await window.electron.dialog.saveJsonFile('backup-imnuri.json');
                                             if (p) {
@@ -7534,18 +7763,51 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                         }, t('Import bază de date (JSON)'))}>
                                             <Upload className="icon-xs" /> {t('Încarcă dintr-o copie')}
                                         </button>
-                                        <button className="sbtn-link" onClick={async () => {
-                                            const p = await window.electron.dialog.saveFile('hymns-backup.db');
-                                            if (p) {
-                                                await window.electron.db.exportDb(p);
-                                                setImportStatus(t('Baza de date cu imnuri exportată!'));
-                                            }
+                                    </div>
+                                </div>
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Setările')}</div>
+                                        <div className="srow-hint">{t('Culori, fonturi, mărimi, fundaluri cu imaginile lor, volumul acompaniamentului, tema, limba și datele bisericii.')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <button className="sbtn" onClick={async () => {
+                                            const r = await window.electron.settings.exportToFile();
+                                            if (!r) return;
+                                            setImportStatus(r.imaginiLipsa.length
+                                                ? t('Setările au fost salvate în „{fisier}”, fără imaginea „{img}”, care nu mai e pe calculator.', { fisier: r.fisier, img: r.imaginiLipsa.join('”, „') })
+                                                : t('Setările au fost salvate în „{fisier}”.', { fisier: r.fisier }));
                                         }}>
-                                            {t('Salvează toată baza de date')}
+                                            <Download className="icon-xs" /> {t('Salvează setările')}
+                                        </button>
+                                        <button className="sbtn" onClick={() => adminGate.require(async () => {
+                                            const r = await window.electron.settings.importFromFile();
+                                            if (!r) return;
+                                            if (!('eroare' in r)) {
+                                                setSettings(r.setari);
+                                                document.documentElement.dataset.theme = r.setari.appTheme === 'light' ? 'light' : 'dark';
+                                                if (r.setari.uiLanguage) setLang(r.setari.uiLanguage);
+                                                if (r.grupe.includes('biserica')) trimiteBiserica();
+                                            }
+                                            setSetariIncarcate(r);
+                                        }, t('Încarcă setările'))}>
+                                            <Upload className="icon-xs" /> {t('Încarcă setările')}
                                         </button>
                                     </div>
-                                    {importStatus && <div className="import-msg">{importStatus}</div>}
                                 </div>
+                                <p className="scard-foot">
+                                    {t('Nu se mută, pentru că țin de fiecare calculator: ecranele și etichetele lor, ieșirea sunetului, parola de administrare, poziția ferestrei. Videoclipurile de fundal nu intră în fișier, sunt prea mari.')}{' '}
+                                    <button className="sbtn-link sbtn-inline" onClick={async () => {
+                                        const p = await window.electron.dialog.saveFile('hymns-backup.db');
+                                        if (p) {
+                                            await window.electron.db.exportDb(p);
+                                            setImportStatus(t('Baza de date cu imnuri exportată!'));
+                                        }
+                                    }}>
+                                        {t('Salvează toată baza de date')}
+                                    </button>
+                                </p>
+                                {importStatus && <div className="import-msg scard-msg">{importStatus}</div>}
                             </section>
 
                             <section className="scard">
@@ -7845,6 +8107,12 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
 
             {messagesOpen && (
                 <MessagesModal onClose={() => setMessagesOpen(false)} />
+            )}
+
+            {setariIncarcate && (
+                <SetariIncarcateModal rezultat={setariIncarcate}
+                    onFundal={() => { setSetariIncarcate(null); setActiveTab('fundal'); }}
+                    onClose={() => setSetariIncarcate(null)} />
             )}
 
             {feedbackKind && (

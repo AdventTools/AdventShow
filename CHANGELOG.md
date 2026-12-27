@@ -12,6 +12,9 @@
 
 - Ecranele sunt recunoscute după ele însele, nu după ordinea dată de Windows: când Windows amestecă ordinea monitoarelor, proiecția rămâne pe ecranul ales și fereastra dumneavoastră pe ecranul ei. În Setări → Ecran și text fiecare ecran poate primi o etichetă („Proiector sala”), care rămâne și după repornire sau actualizare; „Arată etichetele” o afișează 3 secunde pe fiecare monitor. Dacă ecranul ales nu e conectat, proiecția îl așteaptă, iar caseta din stânga spune care lipsește.
 - Setările sunt reorganizate pe pagini clare: Ecran și text, Fundal, Sunet, Aplicația, Biserica, plus Despre și Ajutor. Fiecare pagină are carduri cu câte o setare pe rând, explicația sub nume și butonul în dreapta; tema, limba și canalul de actualizare se aleg dintr-un comutator, iar ieșirea sunetului dintr-o listă.
+- Jos în fereastra principală apare o bară cu tastele care merg în acel moment: altele când căutați, când e un imn sau un verset pe ecran, la Video sau la Anunțuri. Se poate ascunde din Setări → Aplicația.
+- În Setări, paginile Ecran și text și Fundal arată sus cum iese proiecția pe ecranul mare, cu un imn sau un verset la alegere; se schimbă pe loc când modificați culori, fonturi, mărimea textului sau fundalul.
+- Setările se pot salva într-un fișier și încărca pe alt calculator (Setări → Biserica → Copie de siguranță): culorile, fonturile, mărimile, fundalurile cu imaginile lor, volumul acompaniamentului, tema, limba și datele bisericii. Ecranele, ieșirea sunetului și parola rămân cele ale fiecărui calculator; dacă lipsește un videoclip de fundal, aplicația spune care și păstrează fundalul de până atunci.
 
 ---
 

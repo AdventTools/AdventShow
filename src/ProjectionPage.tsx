@@ -951,7 +951,10 @@ export function ProjectionPage() {
       )}
 
       {/* Keyboard hint — fades in, then out after a few seconds */}
-      <KeyboardHint textOnly={freeText !== null && !freeText.shapes} />
+      {/* în previzualizarea din Setări nu e nimic de apăsat */}
+      {!document.documentElement.classList.contains('projection-preview') && (
+        <KeyboardHint textOnly={freeText !== null && !freeText.shapes} />
+      )}
     </div>
   );
 }
