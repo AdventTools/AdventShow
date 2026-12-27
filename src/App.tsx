@@ -28,6 +28,11 @@ import {
     Trash2,
     Upload,
     Volume2,
+    Images,
+    SlidersHorizontal,
+    Church,
+    Info,
+    CircleQuestionMark,
     X,
     Bold,
     Italic,
@@ -2782,7 +2787,7 @@ function App() {
             {/* ── Settings Modal ── */}
             {(modalOpen === 'settings' || modalOpen === 'help') && (
                 <SettingsModal
-                    initialTab={modalOpen === 'help' ? 'help' : 'projection'}
+                    initialTab={modalOpen === 'help' ? 'ajutor' : 'ecran'}
                     onClose={() => { setModalOpen(null); reincarcaCasetaRef.current?.(); }}
                     onCategoriesChanged={loadCategories}
                     onHymnsChanged={loadHymns}
@@ -7076,6 +7081,8 @@ function SetPasswordModal({ oldHash, onSave, onCancel, onForgot }: {
 // Settings Modal
 // ═════════════════════════════════════════════════════════════════════════════
 
+type SettingsTab = 'ecran' | 'fundal' | 'sunet' | 'aplicatia' | 'biserica' | 'despre' | 'ajutor';
+
 function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangePassword, onForgotPassword, onShowHistory, initialTab }: {
     onClose: () => void;
     onCategoriesChanged: () => void;
@@ -7084,11 +7091,11 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
     onForgotPassword: () => void;
     /** Istoricul versiunilor — se deschide în locul Setărilor. */
     onShowHistory: () => void;
-    initialTab?: 'projection' | 'admin' | 'about' | 'help';
+    initialTab?: SettingsTab;
 }) {
     const t = useT();
     const lang = useLang();
-    const [activeTab, setActiveTab] = useState<'projection' | 'admin' | 'about' | 'help'>(initialTab ?? 'projection');
+    const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab ?? 'ecran');
     const [settings, setSettings] = useState<AppSettings>({});
     const [importStatus, setImportStatus] = useState('');
     const [updateChannelValue, setUpdateChannelValue] = useState<'stable' | 'beta'>('stable');
@@ -7124,442 +7131,448 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
         await window.electron.settings.set(patch);
     };
 
+    const pagini: { id: SettingsTab; titlu: string; icon: React.ReactNode }[] = [
+        { id: 'ecran', titlu: t('Ecran și text'), icon: <Monitor className="icon-sm" /> },
+        { id: 'fundal', titlu: t('Fundal'), icon: <Images className="icon-sm" /> },
+        { id: 'sunet', titlu: t('Sunet'), icon: <Volume2 className="icon-sm" /> },
+        { id: 'aplicatia', titlu: t('Aplicația'), icon: <SlidersHorizontal className="icon-sm" /> },
+        { id: 'biserica', titlu: t('Biserica'), icon: <Church className="icon-sm" /> },
+    ];
+    const pagini2: { id: SettingsTab; titlu: string; icon: React.ReactNode }[] = [
+        { id: 'despre', titlu: t('Despre'), icon: <Info className="icon-sm" /> },
+        { id: 'ajutor', titlu: t('Ajutor'), icon: <CircleQuestionMark className="icon-sm" /> },
+    ];
+    const navItem = (p: { id: SettingsTab; titlu: string; icon: React.ReactNode }) => (
+        <button key={p.id} className={`snav-item ${activeTab === p.id ? 'active' : ''}`} onClick={() => setActiveTab(p.id)}>
+            {p.icon}<span>{p.titlu}</span>
+        </button>
+    );
+    const trimiteBiserica = () => {
+        window.electron.registry.submit().then(sent => { if (sent) showToast(t('Datele bisericii au fost trimise')); }).catch(() => { });
+    };
+
     return (
         <div className="modal-overlay settings-overlay" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
             <div className="settings-frame">
                 <aside className="settings-sidebar">
                     <div className="settings-sidebar-head">
-                        <h3>{t('Setări & Administrare')}</h3>
-                        <button className="modal-close" onClick={onClose}><X className="icon-sm" /></button>
+                        <h3>{t('Setări')}</h3>
+                        <button className="modal-close" onClick={onClose} aria-label={t('Închide')}><X className="icon-sm" /></button>
                     </div>
                     <nav className="settings-nav">
-                        {(['projection', 'admin', 'about', 'help'] as const).map(tb => (
-                            <button
-                                key={tb}
-                                className={`snav-item ${activeTab === tb ? 'active' : ''}`}
-                                onClick={() => setActiveTab(tb)}
-                            >
-                                {tb === 'projection' ? t('Proiecție') : tb === 'admin' ? t('Administrare') : tb === 'about' ? t('Despre') : t('Ajutor')}
-                            </button>
-                        ))}
+                        {pagini.map(navItem)}
+                        <div className="snav-sep" />
+                        {pagini2.map(navItem)}
                     </nav>
                 </aside>
                 <div className="settings-main">
 
-                    {activeTab === 'projection' && (
-                        <div className="settings-content settings-grid">
+                    {activeTab === 'ecran' && (
+                        <div className="spage">
+                            <header className="spage-head">
+                                <h2>{t('Ecran și text')}</h2>
+                                <p>{t('Pe ce ecran iese proiecția și cum arată textul pe el.')}</p>
+                            </header>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Ecranul de proiecție')}</h4>
-                                    <p>{t('Pe ce ecran iese proiecția și cât de mare e textul pe el.')}</p>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Ecranul de proiecție')}</h3>
+                                    <p>{t('Apasă pe ecranul pe care vrei proiecția. Dă-le nume ca să știe oricine care e care.')}</p>
                                 </div>
-                                <div className="sstack">
-                                    <div className="field">
-                                        <label>{t('Ecranul folosit')}</label>
-                                        <DisplayPicker />
-                                    </div>
-                                    {(['imnuri', 'biblia'] as const).map(tab => {
-                                        // 1.2 în setări = mărimea obișnuită, arătată ca 100%
-                                        const v = settings.projectionFontSizeByTab?.[tab] ?? settings.projectionFontSize ?? 1.2;
-                                        const pct = Math.round((v / 1.2) * 100);
-                                        return (
-                                            <div className="field" key={tab}>
-                                                <label>
-                                                    {t(tab === 'imnuri' ? 'Mărimea textului la Imnuri: {pct}%' : 'Mărimea textului la Biblie: {pct}%', { pct })}
-                                                    {pct !== 100 && (
-                                                        <button className="btn-clear ml-2" onClick={() => saveFontSize(tab, 1.2)}>
-                                                            {t('Înapoi la 100%')}
-                                                        </button>
-                                                    )}
-                                                </label>
-                                                <input
-                                                    type="range" min="0.6" max="3.0" step="0.05"
-                                                    value={v}
-                                                    onChange={e => saveFontSize(tab, parseFloat(e.target.value))}
-                                                />
-                                                {tab === 'biblia' && (
-                                                    <p className="text-fg/40 text-xs mt-1">
-                                                        {t('Aici se alege mărimea obișnuită, separat la Imnuri și la Biblie, și rămâne așa. În timpul proiecției, + și − (sau A−/A+) o schimbă doar pentru imnul de pe ecran, iar la Biblie până închizi proiecția. Dacă o strofă sau un pasaj lung nu încape pe ecran, aplicația micșorează textul singură.')}
-                                                    </p>
-                                                )}
+                                <div className="scard-body"><DisplayPicker /></div>
+                            </section>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Mărimea textului')}</h3>
+                                    <p>{t('Mărimea obișnuită, separat la Imnuri și la Biblie. În timpul proiecției, + și − o schimbă doar pentru imnul de pe ecran, iar la Biblie până închizi proiecția. Un text prea lung se micșorează singur.')}</p>
+                                </div>
+                                {(['imnuri', 'biblia'] as const).map(tab => {
+                                    // 1.2 în setări = mărimea obișnuită, arătată ca 100%
+                                    const v = settings.projectionFontSizeByTab?.[tab] ?? settings.projectionFontSize ?? 1.2;
+                                    const pct = Math.round((v / 1.2) * 100);
+                                    return (
+                                        <div className="srow" key={tab}>
+                                            <div className="srow-text">
+                                                <div className="srow-label">{tab === 'imnuri' ? t('Imnuri') : t('Biblia')}</div>
                                             </div>
-                                        );
-                                    })}
-                                </div>
+                                            <div className="srow-control srow-range">
+                                                <input type="range" min="0.6" max="3.0" step="0.05" value={v}
+                                                    onChange={e => saveFontSize(tab, parseFloat(e.target.value))} />
+                                                <span className="srow-value">{pct}%</span>
+                                                <button className="sbtn-link srow-reset" style={{ visibility: pct === 100 ? 'hidden' : undefined }}
+                                                    onClick={() => saveFontSize(tab, 1.2)}>
+                                                    {t('Resetează')}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Fundalul proiecției')}</h4>
-                                    <p>{t('Fundalul general: se vede peste tot unde nu alegi altul — la Imnuri și la Biblie, dacă nu le dai mai jos un fundal separat, și la Ceas și Anunțuri. Peste imagine sau video se pune automat un voal întunecat, ca textul să rămână lizibil.')}</p>
-                                </div>
-                                <div className="sstack">
-                                    <BgFieldsEditor
-                                        value={settings}
-                                        onChange={patch => saveSettings(patch)}
-                                    />
-                                </div>
-                            </section>
-
-                            {([
-                                ['imnuri', t('Fundal separat pentru Imnuri'), t('Opțional — dacă îl pornești, Imnurile primesc propriul fundal, diferit de cel general.')],
-                                ['biblia', t('Fundal separat pentru Biblie'), t('Opțional — dacă îl pornești, Biblia primește propriul fundal, diferit de cel general.')],
-                            ] as const).map(([tab, titlu, descriere]) => (
-                                <section key={tab} className="sgroup">
-                                    <div className="sgroup-head">
-                                        <h4>{titlu}</h4>
-                                        <p>{descriere}</p>
-                                    </div>
-                                    <div className="sstack">
-                                        <label className="field-row" style={{ gap: 8 }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={!!settings.bgByTab?.[tab]}
-                                                onChange={e => saveSettings({
-                                                    bgByTab: {
-                                                        ...settings.bgByTab,
-                                                        [tab]: e.target.checked
-                                                            ? (settings.bgByTab?.[tab] ?? { bgType: settings.bgType, bgColor: settings.bgColor })
-                                                            : undefined,
-                                                    },
-                                                })}
-                                            />
-                                            {titlu}
-                                        </label>
-                                        {settings.bgByTab?.[tab] && (
-                                            <BgFieldsEditor
-                                                value={settings.bgByTab[tab]!}
-                                                onChange={patch => saveSettings({
-                                                    bgByTab: { ...settings.bgByTab, [tab]: { ...settings.bgByTab?.[tab], ...patch } },
-                                                })}
-                                            />
-                                        )}
-                                    </div>
-                                </section>
-                            ))}
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Culorile textului')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Culori și fonturi')}</h3>
                                     <p>{t('Exemplul de lângă fiecare culoare arată cum se va vedea pe ecran.')}</p>
                                 </div>
-                                <div className="sgrid2">
-                                    <div className="field">
-                                        <label>{t('Numărul imnului')}</label>
-                                        <div className="field-row">
-                                            <input
-                                                type="color"
-                                                value={settings.hymnNumberColor ?? '#9fb3ff'}
-                                                onChange={e => saveSettings({ hymnNumberColor: e.target.value })}
-                                            />
-                                            <span className="color-preview" style={{ color: settings.hymnNumberColor ?? '#9fb3ff' }}>
-                                                123.
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div className="field">
-                                        <label>{t('Textul imnului sau al versetului')}</label>
-                                        <div className="field-row">
-                                            <input
-                                                type="color"
-                                                value={settings.contentTextColor ?? '#ffffff'}
-                                                onChange={e => saveSettings({ contentTextColor: e.target.value })}
-                                            />
-                                            <span className="color-preview" style={{ color: settings.contentTextColor ?? '#ffffff' }}>
-                                                {t('Exemplu text')}
-                                            </span>
-                                        </div>
+                                <div className="srow">
+                                    <div className="srow-text"><div className="srow-label">{t('Numărul imnului')}</div></div>
+                                    <div className="srow-control">
+                                        <span className="scolor-preview" style={{ color: settings.hymnNumberColor ?? '#9fb3ff' }}>123.</span>
+                                        <input type="color" className="scolor" value={settings.hymnNumberColor ?? '#9fb3ff'}
+                                            onChange={e => saveSettings({ hymnNumberColor: e.target.value })} />
                                     </div>
                                 </div>
-                                <div className="field">
-                                    <label>{t('Mărimea trimiterii de sub verset (ex: IOAN 3:16)')}</label>
-                                    <select
-                                        value={String(settings.bibleRefScale ?? 1)}
-                                        onChange={e => saveSettings({ bibleRefScale: Number(e.target.value) })}
-                                    >
-                                        <option value="1">{t('Normală')}</option>
-                                        <option value="1.5">{t('Mare')}</option>
-                                        <option value="2">{t('Foarte mare')}</option>
-                                    </select>
+                                <div className="srow">
+                                    <div className="srow-text"><div className="srow-label">{t('Textul imnului sau al versetului')}</div></div>
+                                    <div className="srow-control">
+                                        <span className="scolor-preview" style={{ color: settings.contentTextColor ?? '#ffffff' }}>{t('Exemplu text')}</span>
+                                        <input type="color" className="scolor" value={settings.contentTextColor ?? '#ffffff'}
+                                            onChange={e => saveSettings({ contentTextColor: e.target.value })} />
+                                    </div>
                                 </div>
-                                <div className="sgrid2" style={{ marginTop: 12 }}>
-                                    <ProjectionFontPicker label={t('Fontul imnurilor')} value={settings.hymnFont ?? ''}
-                                        onChange={f => saveSettings({ hymnFont: f })} />
-                                    <ProjectionFontPicker label={t('Fontul versetelor')} value={settings.bibleFont ?? ''}
-                                        onChange={f => saveSettings({ bibleFont: f })} />
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Fontul imnurilor')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <ProjectionFontPicker value={settings.hymnFont ?? ''} onChange={f => saveSettings({ hymnFont: f })} />
+                                    </div>
+                                </div>
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Fontul versetelor')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <ProjectionFontPicker value={settings.bibleFont ?? ''} onChange={f => saveSettings({ bibleFont: f })} />
+                                    </div>
+                                </div>
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Trimiterea de sub verset')}</div>
+                                        <div className="srow-hint">{t('ex: IOAN 3:16')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <select className="sselect" value={String(settings.bibleRefScale ?? 1)}
+                                            onChange={e => saveSettings({ bibleRefScale: Number(e.target.value) })}>
+                                            <option value="1">{t('Normală')}</option>
+                                            <option value="1.5">{t('Mare')}</option>
+                                            <option value="2">{t('Foarte mare')}</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </section>
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Sunetul videoclipurilor')}</h4>
-                                    <p>{t('Pe ce ieșire se aude videoul proiectat — de obicei aceeași cu a ecranului mare, dacă e legat prin HDMI.')}</p>
-                                </div>
-                                <AudioOutputPicker settings={settings} onSave={saveSettings} />
-                            </section>
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Acompaniament')}</h4>
-                                    <p>
-                                        {t('Fiecare imn are o înregistrare instrumentală. Se descarcă singură când apeși „Cântă" și rămâne pe calculator. Dacă în sală n-ai internet, descarcă-le pe toate din vreme.')}
-                                    </p>
-                                </div>
-                                <AccompanimentSettings settings={settings} onSave={saveSettings} />
-                            </section>
-
                         </div>
                     )}
 
-                    {activeTab === 'admin' && (
-                        <div className="settings-content settings-grid">
+                    {activeTab === 'fundal' && (
+                        <div className="spage">
+                            <header className="spage-head">
+                                <h2>{t('Fundal')}</h2>
+                                <p>{t('Ce se vede în spatele textului pe ecranul mare. Peste imagine sau video se pune singur un voal întunecat, ca textul să rămână lizibil.')}</p>
+                            </header>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Interfața aplicației')}</h4>
-                                    <p>{t('Cum arată fereastra principală, pe calculatorul tău — nu ce se proiectează pe ecran.')}</p>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Fundalul general')}</h3>
+                                    <p>{t('Peste tot unde nu alegi altul: la Imnuri și la Biblie (dacă nu le dai mai jos unul separat), la Ceas și la Anunțuri.')}</p>
                                 </div>
-                                <div className="sgrid2">
-                                    <div className="field">
-                                        <label>{t('Temă')}</label>
-                                        <div className="field-row" style={{ gap: 8 }}>
-                                            <button
-                                                className={`btn-sm ${(settings.appTheme ?? 'dark') === 'dark' ? 'on' : ''}`}
-                                                onClick={() => {
-                                                    document.documentElement.dataset.theme = 'dark';
-                                                    saveSettings({ appTheme: 'dark' });
-                                                }}
-                                            >
-                                                {t('Închisă')}
-                                            </button>
-                                            <button
-                                                className={`btn-sm ${settings.appTheme === 'light' ? 'on' : ''}`}
-                                                onClick={() => {
-                                                    document.documentElement.dataset.theme = 'light';
-                                                    saveSettings({ appTheme: 'light' });
-                                                }}
-                                            >
-                                                {t('Deschisă')}
-                                            </button>
+                                <BgFieldsEditor value={settings} onChange={patch => saveSettings(patch)} />
+                            </section>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Fundal separat')}</h3>
+                                    <p>{t('Opțional: Imnurile sau Biblia pot avea propriul fundal, diferit de cel general.')}</p>
+                                </div>
+                                {(['imnuri', 'biblia'] as const).map(tab => (
+                                    <Fragment key={tab}>
+                                        <label className="srow srow-click">
+                                            <div className="srow-text">
+                                                <div className="srow-label">{tab === 'imnuri' ? t('Fundal propriu la Imnuri') : t('Fundal propriu la Biblie')}</div>
+                                            </div>
+                                            <div className="srow-control">
+                                                <input type="checkbox" className="sswitch"
+                                                    checked={!!settings.bgByTab?.[tab]}
+                                                    onChange={e => saveSettings({
+                                                        bgByTab: {
+                                                            ...settings.bgByTab,
+                                                            [tab]: e.target.checked
+                                                                ? (settings.bgByTab?.[tab] ?? { bgType: settings.bgType, bgColor: settings.bgColor })
+                                                                : undefined,
+                                                        },
+                                                    })} />
+                                            </div>
+                                        </label>
+                                        {settings.bgByTab?.[tab] && (
+                                            <div className="snested">
+                                                <BgFieldsEditor
+                                                    value={settings.bgByTab[tab]!}
+                                                    onChange={patch => saveSettings({
+                                                        bgByTab: { ...settings.bgByTab, [tab]: { ...settings.bgByTab?.[tab], ...patch } },
+                                                    })} />
+                                            </div>
+                                        )}
+                                    </Fragment>
+                                ))}
+                            </section>
+                        </div>
+                    )}
+
+                    {activeTab === 'sunet' && (
+                        <div className="spage">
+                            <header className="spage-head">
+                                <h2>{t('Sunet')}</h2>
+                                <p>{t('Unde se aude videoul și acompaniamentul, și înregistrările imnurilor păstrate pe calculator.')}</p>
+                            </header>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Ieșirea sunetului')}</h3>
+                                    <p>{t('De obicei aceeași cu a ecranului mare, dacă e legat prin HDMI.')}</p>
+                                </div>
+                                <div className="scard-body"><AudioOutputPicker settings={settings} onSave={saveSettings} /></div>
+                            </section>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Acompaniament')}</h3>
+                                    <p>{t('Fiecare imn are o înregistrare instrumentală. Se descarcă singură când apeși „Cântă" și rămâne pe calculator. Dacă în sală n-ai internet, descarcă-le pe toate din vreme.')}</p>
+                                </div>
+                                <AccompanimentSettings settings={settings} onSave={saveSettings} />
+                            </section>
+                        </div>
+                    )}
+
+                    {activeTab === 'aplicatia' && (
+                        <div className="spage">
+                            <header className="spage-head">
+                                <h2>{t('Aplicația')}</h2>
+                                <p>{t('Cum arată fereastra principală pe calculatorul tău, actualizările și uneltele ajutătoare.')}</p>
+                            </header>
+
+                            <section className="scard">
+                                <div className="scard-head"><h3>{t('Interfața')}</h3></div>
+                                <div className="srow">
+                                    <div className="srow-text"><div className="srow-label">{t('Temă')}</div></div>
+                                    <div className="srow-control">
+                                        <div className="sseg">
+                                            {(['dark', 'light'] as const).map(th => (
+                                                <button key={th} className={(settings.appTheme ?? 'dark') === th ? 'on' : ''}
+                                                    onClick={() => { document.documentElement.dataset.theme = th; saveSettings({ appTheme: th }); }}>
+                                                    {th === 'dark' ? t('Închisă') : t('Deschisă')}
+                                                </button>
+                                            ))}
                                         </div>
                                     </div>
-                                    <div className="field">
-                                        <label>{t('Mărimea textului și a butoanelor')}</label>
-                                        <select
-                                            value={String(settings.uiZoom ?? 1)}
-                                            onChange={e => {
-                                                const f = parseFloat(e.target.value);
-                                                saveSettings({ uiZoom: f });
-                                                window.electron.settings.setUiZoom(f);
-                                            }}
-                                        >
-                                            <option value="1">100%</option>
-                                            <option value="1.15">115%</option>
-                                            <option value="1.3">130%</option>
-                                            <option value="1.5">150%</option>
-                                        </select>
-                                    </div>
-                                    <div className="field">
-                                        <label>{t('Limba interfeței')}</label>
-                                        <div className="field-row" style={{ gap: 8 }}>
+                                </div>
+                                <div className="srow">
+                                    <div className="srow-text"><div className="srow-label">{t('Limba')}</div></div>
+                                    <div className="srow-control">
+                                        <div className="sseg">
                                             {(['ro', 'en'] as const).map(l => (
-                                                <button
-                                                    key={l}
-                                                    className={`btn-sm ${lang === l ? 'on' : ''}`}
-                                                    onClick={() => {
-                                                        setLang(l);
-                                                        saveSettings({ uiLanguage: l });
-                                                    }}
-                                                >
+                                                <button key={l} className={lang === l ? 'on' : ''}
+                                                    onClick={() => { setLang(l); saveSettings({ uiLanguage: l }); }}>
                                                     {l === 'ro' ? 'Română' : 'English'}
                                                 </button>
                                             ))}
                                         </div>
                                     </div>
                                 </div>
-                            </section>
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Biserica')}</h4>
-                                    <p>{t('Se trimit autorilor pentru evidența instalărilor și ca să te poată ajuta dacă uiți parola. Modificările pleacă singure.')}</p>
-                                </div>
-                                <div className="sgrid2">
-                                    <div className="field">
-                                        <label>{t('Numele bisericii')}</label>
-                                        <input
-                                            type="text"
-                                            className="timer-text-input"
-                                            placeholder={t('ex: Biserica Adventistă Speranța')}
-                                            value={settings.churchName ?? ''}
-                                            onChange={e => saveSettings({ churchName: e.target.value })}
-                                            onBlur={() => { window.electron.registry.submit().then(sent => { if (sent) showToast(t('Datele bisericii au fost trimise')); }).catch(() => { }); }}
-                                        />
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Mărimea textului și a butoanelor')}</div>
+                                        <div className="srow-hint">{t('Doar în fereastra ta, nu pe ecranul mare.')}</div>
                                     </div>
-                                    <div className="field">
-                                        <label>{t('Localitatea')}</label>
-                                        <input
-                                            type="text"
-                                            className="timer-text-input"
-                                            placeholder={t('ex: Cluj-Napoca')}
-                                            value={settings.churchCity ?? ''}
-                                            onChange={e => saveSettings({ churchCity: e.target.value })}
-                                            onBlur={() => { window.electron.registry.submit().then(sent => { if (sent) showToast(t('Datele bisericii au fost trimise')); }).catch(() => { }); }}
-                                        />
-                                    </div>
-                                </div>
-                            </section>
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Actualizări')}</h4>
-                                    <p>{t('Pe „beta" primești versiunile noi cu câteva zile înaintea celorlalți. Dacă te întorci la „stabil", următoarea actualizare te readuce pe versiunea stabilă curentă.')}</p>
-                                </div>
-                                <div className="sstack">
-                                    <div className="field" style={{ maxWidth: 380 }}>
-                                        <label>{t('Canalul de actualizare')}</label>
-                                        <select
-                                            className="timer-text-input"
-                                            value={updateChannelValue}
-                                            onChange={async e => {
-                                                const ch = e.target.value as 'stable' | 'beta';
-                                                setUpdateChannelValue(ch);
-                                                await window.electron.update.setChannel(ch);
-                                                showToast(ch === 'beta'
-                                                    ? t('Vei primi versiunile de test, înaintea celorlalți')
-                                                    : t('Vei primi doar versiunile stabile'));
-                                            }}
-                                        >
-                                            <option value="stable">{t('Stabil — recomandat')}</option>
-                                            <option value="beta">{t('Beta — versiuni de test')}</option>
+                                    <div className="srow-control">
+                                        <select className="sselect" value={String(settings.uiZoom ?? 1)}
+                                            onChange={e => {
+                                                const f = parseFloat(e.target.value);
+                                                saveSettings({ uiZoom: f });
+                                                window.electron.settings.setUiZoom(f);
+                                            }}>
+                                            <option value="1">100%</option>
+                                            <option value="1.15">115%</option>
+                                            <option value="1.3">130%</option>
+                                            <option value="1.5">150%</option>
                                         </select>
                                     </div>
-                                    <UpdateChecker />
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Legătura cu autorii')}</h4>
-                                    <p>{t('Corecturile tale la imnuri pleacă singure, la două zile după ultima modificare. Ce s-a hotărât cu ele și răspunsurile autorilor apar în caseta din stânga, sub colecții; aici e istoricul mesajelor trimise.')}</p>
+                            <section className="scard">
+                                <div className="scard-head"><h3>{t('Actualizări')}</h3></div>
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Canalul de actualizare')}</div>
+                                        <div className="srow-hint">{t('Pe „beta" primești versiunile noi cu câteva zile înaintea celorlalți.')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <div className="sseg">
+                                            {(['stable', 'beta'] as const).map(ch => (
+                                                <button key={ch} className={updateChannelValue === ch ? 'on' : ''}
+                                                    onClick={async () => {
+                                                        if (ch === updateChannelValue) return;
+                                                        setUpdateChannelValue(ch);
+                                                        await window.electron.update.setChannel(ch);
+                                                        showToast(ch === 'beta'
+                                                            ? t('Vei primi versiunile de test, înaintea celorlalți')
+                                                            : t('Vei primi doar versiunile stabile'));
+                                                    }}>
+                                                    {ch === 'stable' ? t('Stabil') : t('Beta')}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
-                                <div className="row" style={{ flexWrap: 'wrap' }}>
-                                    <button className="btn-action" onClick={() => setMessagesOpen(true)}>
-                                        {t('Mesajele mele')}
-                                    </button>
-                                    <button className="btn-clear" onClick={() => setFeedbackKind('bug')}>
-                                        {t('Raportează o problemă')}
-                                    </button>
-                                    <button className="btn-clear" onClick={() => setFeedbackKind('suggestion')}>
-                                        {t('Sugerează o îmbunătățire')}
-                                    </button>
-                                </div>
-                                {pendingFeedback > 0 && (
-                                    <p className="text-fg/40 text-xs mt-2">
-                                        {pendingFeedback === 1
-                                            ? t('{n} mesaj așteaptă să plece — nu era internet când le-ai scris. Se trimit automat.', { n: pendingFeedback })
-                                            : t('{n} mesaje așteaptă să plece — nu era internet când le-ai scris. Se trimit automat.', { n: pendingFeedback })}
-                                    </p>
-                                )}
-                            </section>
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Copie de siguranță')}</h4>
-                                    <p>{t('Salvează imnurile într-un fișier, ca să le poți muta pe alt calculator sau să le recuperezi. Încărcarea unei copii adaugă peste ce ai deja.')}</p>
-                                </div>
-                                <div className="row" style={{ flexWrap: 'wrap' }}>
-                                    <button className="btn-action" onClick={async () => {
-                                        const p = await window.electron.dialog.saveJsonFile('backup-imnuri.json');
-                                        if (p) {
-                                            const r = await window.electron.db.exportJsonBackup(p);
-                                            setImportStatus(t('Export reușit: {hymns} imnuri, {sections} secțiuni', { hymns: r.hymns, sections: r.sections }));
-                                        }
-                                    }}>
-                                        <Download className="icon-xs" /> {t('Salvează imnurile')}
-                                    </button>
-                                    <button className="btn-action" onClick={() => adminGate.require(async () => {
-                                        const p = await window.electron.dialog.selectJsonFile();
-                                        if (p) {
-                                            await window.electron.db.importJsonBackup(p);
-                                            onCategoriesChanged();
-                                            onHymnsChanged();
-                                            setImportStatus(t('Import imnuri din JSON reușit!'));
-                                        }
-                                    }, t('Import bază de date (JSON)'))}>
-                                        <Upload className="icon-xs" /> {t('Încarcă dintr-o copie')}
-                                    </button>
-                                    <button className="btn-clear" onClick={async () => {
-                                        const p = await window.electron.dialog.saveFile('hymns-backup.db');
-                                        if (p) {
-                                            await window.electron.db.exportDb(p);
-                                            setImportStatus(t('Baza de date cu imnuri exportată!'));
-                                        }
-                                    }}>
-                                        <Download className="icon-xs" /> {t('Baza de date întreagă')}
-                                    </button>
-                                </div>
-                                {importStatus && <div className="import-msg">{importStatus}</div>}
-                            </section>
-
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Parola de administrare')}</h4>
-                                    <p>{t('Protejează modificarea imnurilor, importurile și ștergerea șabloanelor.')}</p>
-                                </div>
-                                <div className="row">
-                                    <button className="btn-action" onClick={onChangePassword}>
-                                        <Lock className="icon-xs" /> {t('Schimbă parola')}
-                                    </button>
-                                    <button className="btn-clear" onClick={onForgotPassword}>
-                                        {t('Am uitat parola…')}
-                                    </button>
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Versiunea {v}', { v: import.meta.env.VITE_APP_VERSION ?? '' })}</div>
+                                    </div>
+                                    <div className="srow-control"><UpdateChecker /></div>
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Descărcări de pe YouTube')}</h4>
-                                    <p>{t('Unde se salvează videoclipurile descărcate și unealta care le aduce.')}</p>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Descărcări de pe YouTube')}</h3>
                                 </div>
-                                <div className="sstack">
-                                    <DownloadFolderPicker settings={settings} onSave={saveSettings} />
-                                    <YtDlpSettings />
-                                </div>
+                                <DownloadFolderPicker settings={settings} onSave={saveSettings} />
+                                <YtDlpSettings />
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Depanare')}</h4>
-                                    <p>{t('Pornește jurnalul doar dacă îți cerem noi, când raportezi o problemă. Îl poți opri după aceea.')}</p>
-                                </div>
-                                <div className="field">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                        <input
-                                            type="checkbox"
-                                            checked={settings.debugLog ?? false}
-                                            onChange={e => saveSettings({ debugLog: e.target.checked })}
-                                        />
-                                        {t('Scrie un jurnal detaliat')}
-                                    </label>
-                                    {settings.debugLog && (
-                                        <button
-                                            className="btn-sm mt-1"
-                                            style={{ alignSelf: 'flex-start' }}
-                                            onClick={() => window.electron.update.openLogFile()}
-                                        >
-                                            {t('Deschide jurnalul')}
-                                        </button>
-                                    )}
-                                </div>
+                            <section className="scard">
+                                <div className="scard-head"><h3>{t('Depanare')}</h3></div>
+                                <label className="srow srow-click">
+                                    <div className="srow-text">
+                                        <div className="srow-label">{t('Scrie un jurnal detaliat')}</div>
+                                        <div className="srow-hint">{t('Pornește-l doar dacă îți cerem noi, când raportezi o problemă.')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        {settings.debugLog && (
+                                            <button className="sbtn" onClick={e => { e.preventDefault(); window.electron.update.openLogFile(); }}>
+                                                {t('Deschide jurnalul')}
+                                            </button>
+                                        )}
+                                        <input type="checkbox" className="sswitch" checked={settings.debugLog ?? false}
+                                            onChange={e => saveSettings({ debugLog: e.target.checked })} />
+                                    </div>
+                                </label>
                             </section>
-
                         </div>
                     )}
 
-                    {activeTab === 'about' && (
-                        <div className="settings-content">
+                    {activeTab === 'biserica' && (
+                        <div className="spage">
+                            <header className="spage-head">
+                                <h2>{t('Biserica')}</h2>
+                                <p>{t('Datele bisericii, parola de administrare, copiile de siguranță și legătura cu autorii.')}</p>
+                            </header>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Datele bisericii')}</h3>
+                                    <p>{t('Se trimit autorilor pentru evidența instalărilor și ca să te poată ajuta dacă uiți parola. Modificările pleacă singure.')}</p>
+                                </div>
+                                <div className="srow">
+                                    <div className="srow-text"><div className="srow-label">{t('Numele bisericii')}</div></div>
+                                    <div className="srow-control srow-wide">
+                                        <input type="text" className="sinput" placeholder={t('ex: Biserica Adventistă Speranța')}
+                                            value={settings.churchName ?? ''}
+                                            onChange={e => saveSettings({ churchName: e.target.value })}
+                                            onBlur={trimiteBiserica} />
+                                    </div>
+                                </div>
+                                <div className="srow">
+                                    <div className="srow-text"><div className="srow-label">{t('Localitatea')}</div></div>
+                                    <div className="srow-control srow-wide">
+                                        <input type="text" className="sinput" placeholder={t('ex: Cluj-Napoca')}
+                                            value={settings.churchCity ?? ''}
+                                            onChange={e => saveSettings({ churchCity: e.target.value })}
+                                            onBlur={trimiteBiserica} />
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className="scard">
+                                <div className="srow">
+                                    <div className="srow-text">
+                                        <div className="srow-label srow-title">{t('Parola de administrare')}</div>
+                                        <div className="srow-hint">{t('Protejează modificarea imnurilor, importurile și ștergerea șabloanelor.')}</div>
+                                    </div>
+                                    <div className="srow-control">
+                                        <button className="sbtn-link" onClick={onForgotPassword}>{t('Am uitat parola…')}</button>
+                                        <button className="sbtn" onClick={onChangePassword}><Lock className="icon-xs" /> {t('Schimbă parola')}</button>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Copie de siguranță')}</h3>
+                                    <p>{t('Salvează imnurile într-un fișier, ca să le poți muta pe alt calculator sau să le recuperezi. Încărcarea unei copii adaugă peste ce ai deja.')}</p>
+                                </div>
+                                <div className="scard-body">
+                                    <div className="sbtns">
+                                        <button className="sbtn" onClick={async () => {
+                                            const p = await window.electron.dialog.saveJsonFile('backup-imnuri.json');
+                                            if (p) {
+                                                const r = await window.electron.db.exportJsonBackup(p);
+                                                setImportStatus(t('Export reușit: {hymns} imnuri, {sections} secțiuni', { hymns: r.hymns, sections: r.sections }));
+                                            }
+                                        }}>
+                                            <Download className="icon-xs" /> {t('Salvează imnurile')}
+                                        </button>
+                                        <button className="sbtn" onClick={() => adminGate.require(async () => {
+                                            const p = await window.electron.dialog.selectJsonFile();
+                                            if (p) {
+                                                await window.electron.db.importJsonBackup(p);
+                                                onCategoriesChanged();
+                                                onHymnsChanged();
+                                                setImportStatus(t('Import imnuri din JSON reușit!'));
+                                            }
+                                        }, t('Import bază de date (JSON)'))}>
+                                            <Upload className="icon-xs" /> {t('Încarcă dintr-o copie')}
+                                        </button>
+                                        <button className="sbtn-link" onClick={async () => {
+                                            const p = await window.electron.dialog.saveFile('hymns-backup.db');
+                                            if (p) {
+                                                await window.electron.db.exportDb(p);
+                                                setImportStatus(t('Baza de date cu imnuri exportată!'));
+                                            }
+                                        }}>
+                                            {t('Salvează toată baza de date')}
+                                        </button>
+                                    </div>
+                                    {importStatus && <div className="import-msg">{importStatus}</div>}
+                                </div>
+                            </section>
+
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Legătura cu autorii')}</h3>
+                                    <p>{t('Corecturile tale la imnuri pleacă singure, la două zile după ultima modificare. Răspunsurile autorilor apar în caseta din stânga, sub colecții.')}</p>
+                                </div>
+                                <div className="scard-body">
+                                    <div className="sbtns">
+                                        <button className="sbtn" onClick={() => setMessagesOpen(true)}>{t('Mesajele mele')}</button>
+                                        <button className="sbtn" onClick={() => setFeedbackKind('bug')}>{t('Raportează o problemă')}</button>
+                                        <button className="sbtn" onClick={() => setFeedbackKind('suggestion')}>{t('Sugerează o îmbunătățire')}</button>
+                                    </div>
+                                    {pendingFeedback > 0 && (
+                                        <p className="srow-hint" style={{ marginTop: 8 }}>
+                                            {pendingFeedback === 1
+                                                ? t('{n} mesaj așteaptă să plece — nu era internet când le-ai scris. Se trimit automat.', { n: pendingFeedback })
+                                                : t('{n} mesaje așteaptă să plece — nu era internet când le-ai scris. Se trimit automat.', { n: pendingFeedback })}
+                                        </p>
+                                    )}
+                                </div>
+                            </section>
+                        </div>
+                    )}
+
+                    {activeTab === 'despre' && (
+                        <div className="spage">
                             <div className="flex flex-col items-center gap-5 py-6 text-center">
 
                                 {/* Logo + versiune */}
@@ -7647,12 +7660,16 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                         </div>
                     )}
 
-                    {activeTab === 'help' && (
-                        <div className="settings-content settings-grid">
+                    {activeTab === 'ajutor' && (
+                        <div className="spage">
+                            <header className="spage-head">
+                                <h2>{t('Ajutor')}</h2>
+                                <p>{t('Cum se lucrează cu aplicația, tastele și ce faci când ceva nu merge.')}</p>
+                            </header>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Cum ajunge textul pe ecranul mare')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Cum ajunge textul pe ecranul mare')}</h3>
                                     <p>{t('Doi pași, mereu aceiași: întâi pregătești, apoi trimiți.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7675,9 +7692,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Taste — când NU proiectezi')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Taste — când NU proiectezi')}</h3>
                                     <p>{t('Pentru pregătit repede, fără mouse.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7692,9 +7709,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Taste — în timpul proiecției')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Taste — în timpul proiecției')}</h3>
                                     <p>{t('Merg și din fereastra principală, și din fereastra de control.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7711,9 +7728,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Taste — la video')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Taste — la video')}</h3>
                                     <p>{t('În fila Video, cu un film încărcat.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7725,9 +7742,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Anunțuri și prezentări')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Anunțuri și prezentări')}</h3>
                                     <p>{t('Filele Anunțuri și Ceas ocupă singure ecranul mare.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7738,9 +7755,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Colecțiile de imnuri')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Colecțiile de imnuri')}</h3>
                                     <p>{t('Două dintre ele au reguli aparte, și e bine să le știi.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7753,9 +7770,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Adăugarea imnurilor')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Adăugarea imnurilor')}</h3>
                                     <p>{t('Butonul')} <strong>+</strong> {t('din capul ferestrei, la Imnuri.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7768,9 +7785,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Caseta din stânga, sub colecții')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Caseta din stânga, sub colecții')}</h3>
                                     <p>{t('Apare doar când chiar te așteaptă ceva, câte un mesaj pe rând. Adună:')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7787,9 +7804,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Actualizări')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Actualizări')}</h3>
                                     <p>{t('Setări → Administrare.')}</p>
                                 </div>
                                 <div className="help-shortcuts">
@@ -7802,9 +7819,9 @@ function SettingsModal({ onClose, onCategoriesChanged, onHymnsChanged, onChangeP
                                 </div>
                             </section>
 
-                            <section className="sgroup">
-                                <div className="sgroup-head">
-                                    <h4>{t('Când ceva nu merge')}</h4>
+                            <section className="scard">
+                                <div className="scard-head">
+                                    <h3>{t('Când ceva nu merge')}</h3>
                                 </div>
                                 <div className="help-shortcuts">
                                     <div className="help-row"><kbd>·</kbd>
@@ -8593,23 +8610,18 @@ function AnnounceFontPicker({ value, onChange }: { value: string; onChange: (css
 
 // Fontul textului pe proiecție. Revenirea la cel implicit e un link mic, vizibil
 // doar cât e ales altul.
-function ProjectionFontPicker({ label, value, onChange }: { label: string; value: string; onChange: (css: string) => void }) {
+function ProjectionFontPicker({ value, onChange }: { value: string; onChange: (css: string) => void }) {
     const t = useT();
     return (
-        <div className="field">
-            <label>
-                {label}
-                {value && (
-                    <button type="button" className="font-reset" onClick={() => onChange('')}>{t('implicit')}</button>
-                )}
-            </label>
-            <select value={value} onChange={e => onChange(e.target.value)} style={value ? { fontFamily: value } : undefined}>
+        <>
+            {value && <button type="button" className="sbtn-link" onClick={() => onChange('')}>{t('implicit')}</button>}
+            <select className="sselect" value={value} onChange={e => onChange(e.target.value)} style={value ? { fontFamily: value } : undefined}>
                 <option value="">{t('Implicit')}</option>
                 {ANNOUNCE_FONTS.map(f => (
                     <option key={f.css} value={f.css} style={{ fontFamily: f.css }}>{f.label}</option>
                 ))}
             </select>
-        </div>
+        </>
     );
 }
 
@@ -9597,10 +9609,9 @@ function UpdateChecker() {
     }
 
     return (
-        <div className="text-sm text-fg/60 leading-relaxed w-full">
-            <div className="flex flex-col items-start gap-2">
+        <div className="supdate">
                 {!result && !checking && !downloading && !ready && (
-                    <button className="btn-sm" onClick={doCheck}>
+                    <button className="sbtn" onClick={doCheck}>
                         {t('Verifică actualizări')}
                     </button>
                 )}
@@ -9614,18 +9625,18 @@ function UpdateChecker() {
                 )}
 
                 {result && result.available && !downloading && !ready && (
-                    <div className="flex flex-col items-start gap-2">
+                    <>
                         <p className="text-yellow-400 text-xs">
                             {t('Versiune nouă disponibilă:')} <strong>{result.version}</strong>
                         </p>
-                        <button className="btn-sm" onClick={doDownloadAndInstall}>
+                        <button className="sbtn sbtn-primary" onClick={doDownloadAndInstall}>
                             {t('Descarcă și instalează')}
                         </button>
-                    </div>
+                    </>
                 )}
 
                 {downloading && (
-                    <div className="flex flex-col items-start gap-2 w-full max-w-xs">
+                    <div className="flex flex-col items-end gap-2 w-56">
                         <p className="text-fg/40 text-xs">{t('Se descarcă... {pct}%', { pct: progress.toFixed(0) })}</p>
                         <div className="w-full bg-fg/10 rounded-full h-2">
                             <div className="bg-primary h-2 rounded-full transition-all" style={{ width: `${progress}%` }} />
@@ -9634,21 +9645,20 @@ function UpdateChecker() {
                 )}
 
                 {ready && (
-                    <div className="flex flex-col items-start gap-2">
+                    <>
                         <p className="text-green-400 text-xs">{t('Actualizare descărcată! Aplicația va reporni.')}</p>
-                        <button className="btn-sm" onClick={doInstall}>
+                        <button className="sbtn sbtn-primary" onClick={doInstall}>
                             {t('Instalează și repornește')}
                         </button>
                         {amanat && (
                             <p className="text-fg/60 text-xs">{t('Proiecția e pornită. Actualizarea se instalează după ce o oprești.')}</p>
                         )}
-                    </div>
+                    </>
                 )}
 
                 {error && (
                     <p className="text-red-400 text-xs">{error}</p>
                 )}
-            </div>
         </div>
     )
 }
@@ -9701,34 +9711,28 @@ function YtDlpSettings() {
     };
 
     return (
-        <div className="field">
-            <label>{t('Unealta de descărcare (yt-dlp)')}</label>
-            {installed === null && <p className="text-fg/40 text-xs">{t('Se verifică...')}</p>}
-            {installed === false && (
-                <div className="flex flex-col items-start gap-2">
-                    <p className="text-fg/40 text-xs">{t('Nu e instalată — fără ea nu se poate descărca de pe YouTube.')}</p>
-                    <button
-                        className="btn-sm"
-                        onClick={install}
-                        disabled={loading}
-                    >
+        <div className="srow">
+            <div className="srow-text">
+                <div className="srow-label">{t('Unealta de descărcare (yt-dlp)')}</div>
+                <div className="srow-hint">
+                    {installed === null && t('Se verifică...')}
+                    {installed === false && t('Nu e instalată — fără ea nu se poate descărca de pe YouTube.')}
+                    {installed === true && t('Instalată, versiunea {v}', { v: version || t('se verifică…') })}
+                </div>
+                {status && <div className="srow-hint">{status}</div>}
+            </div>
+            <div className="srow-control">
+                {installed === false && (
+                    <button className="sbtn" onClick={install} disabled={loading}>
                         {loading ? t('Se instalează...') : t('Instalează yt-dlp')}
                     </button>
-                </div>
-            )}
-            {installed === true && (
-                <div className="flex flex-col items-start gap-2">
-                    <p className="text-fg/40 text-xs">{t('Instalată, versiunea {v}', { v: version || t('se verifică…') })}</p>
-                    <button
-                        className="btn-sm"
-                        onClick={update}
-                        disabled={loading}
-                    >
+                )}
+                {installed === true && (
+                    <button className="sbtn" onClick={update} disabled={loading}>
                         {loading ? t('Se actualizează...') : t('Actualizează yt-dlp')}
                     </button>
-                </div>
-            )}
-            {status && <p className="text-fg/50 text-xs mt-1">{status}</p>}
+                )}
+            </div>
         </div>
     );
 }
@@ -9738,48 +9742,31 @@ function AudioOutputPicker({ settings, onSave }: {
     onSave: (p: Partial<AppSettings>) => void;
 }) {
     const t = useT();
-    const [devices, setDevices] = useState<{ deviceId: string; label: string }[]>([]);
-    const [loaded, setLoaded] = useState(false);
+    const [devices, setDevices] = useState<{ deviceId: string; label: string }[] | null>(null);
 
-    const loadDevices = async () => {
+    const loadDevices = useCallback(async () => {
         try {
             const allDevices = await navigator.mediaDevices.enumerateDevices();
-            const outputs = allDevices
-                .filter(d => d.kind === 'audiooutput')
-                .map(d => ({ deviceId: d.deviceId, label: d.label || t('Dispozitiv {id}', { id: d.deviceId.slice(0, 8) }) }));
-            setDevices(outputs);
-            setLoaded(true);
+            setDevices(allDevices
+                .filter(d => d.kind === 'audiooutput' && d.deviceId !== 'default')
+                .map(d => ({ deviceId: d.deviceId, label: d.label || t('Dispozitiv {id}', { id: d.deviceId.slice(0, 8) }) })));
         } catch {
             setDevices([]);
-            setLoaded(true);
         }
-    };
+    }, [t]);
+    useEffect(() => { void loadDevices(); }, [loadDevices]);
 
+    const ales = settings.audioOutputDeviceId ?? '';
     return (
-        <div className="field">
-            <label>{t('Unde iese sunetul (video și acompaniament)')}</label>
-            <div className="display-picker">
-                <button className="btn-sm" onClick={loadDevices}>{t('Detectează dispozitive')}</button>
-                {loaded && (
-                    <div className="display-list">
-                        <button
-                            className={`display-btn ${!settings.audioOutputDeviceId ? 'active' : ''}`}
-                            onClick={() => onSave({ audioOutputDeviceId: '' })}
-                        >
-                            {t('Implicit (sistem)')}
-                        </button>
-                        {devices.map(d => (
-                            <button
-                                key={d.deviceId}
-                                className={`display-btn ${settings.audioOutputDeviceId === d.deviceId ? 'active' : ''}`}
-                                onClick={() => onSave({ audioOutputDeviceId: d.deviceId })}
-                            >
-                                {d.label}
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </div>
+        <div className="soptions">
+            {[{ deviceId: '', label: t('Implicit (sistem)') }, ...(devices ?? [])].map(d => (
+                <button key={d.deviceId || 'implicit'} className={`soption ${ales === d.deviceId ? 'on' : ''}`}
+                    onClick={() => onSave({ audioOutputDeviceId: d.deviceId })}>
+                    <Volume2 className="icon-xs" /><span>{d.label}</span>
+                    {ales === d.deviceId && <Check className="icon-xs soption-check" />}
+                </button>
+            ))}
+            <button className="sbtn-link" onClick={() => { void loadDevices(); }}>{t('Detectează din nou')}</button>
         </div>
     );
 }
@@ -9821,81 +9808,58 @@ function AccompanimentSettings({ settings, onSave }: {
     const lipsa = stats ? stats.total - stats.have : 0;
 
     return (
-        <div className="sstack">
-            <div className="field">
-                <label>{t('Ce ai pe calculator')}</label>
-                {!stats || stats.total === 0 ? (
-                    <p className="field-hint">
-                        {t('Lista de acompaniamente n-a putut fi adusă. Verifică internetul — se reîncearcă singură mai târziu.')}
-                    </p>
-                ) : (
-                    <p className="field-hint">
-                        {t('{have} din {total} descărcate', { have: stats.have, total: stats.total })}
-                        {stats.have > 0 && <> ({gb(stats.bytes)} GB)</>}.
-                        {lipsa > 0 && <> {t('Restul ocupă încă {gb} GB.', { gb: gb(stats.totalBytes - stats.bytes) })}</>}
-                    </p>
-                )}
-            </div>
-
-            <div className="field">
-                <label>{t('Volum')}</label>
-                <div className="field-row">
-                    <input
-                        type="range" min="0" max="100" step="5"
+        <>
+            <div className="srow">
+                <div className="srow-text">
+                    <div className="srow-label">{t('Volum')}</div>
+                </div>
+                <div className="srow-control srow-range">
+                    <input type="range" min="0" max="100" step="5"
                         value={Math.round((settings.accompanimentVolume ?? 0.85) * 100)}
-                        onChange={e => onSave({ accompanimentVolume: parseInt(e.target.value, 10) / 100 })}
-                    />
-                    <span className="color-preview">
-                        {Math.round((settings.accompanimentVolume ?? 0.85) * 100)}%
-                    </span>
+                        onChange={e => onSave({ accompanimentVolume: parseInt(e.target.value, 10) / 100 })} />
+                    <span className="srow-value">{Math.round((settings.accompanimentVolume ?? 0.85) * 100)}%</span>
                 </div>
             </div>
-
-            <div className="field">
-                <label>{t('Descarcă tot dinainte')}</label>
-                <div className="field-row">
+            <div className="srow">
+                <div className="srow-text">
+                    <div className="srow-label">{t('Pe calculator')}</div>
+                    <div className="srow-hint">
+                        {!stats || stats.total === 0
+                            ? t('Lista de acompaniamente n-a putut fi adusă. Verifică internetul — se reîncearcă singură mai târziu.')
+                            : <>
+                                {t('{have} din {total} descărcate', { have: stats.have, total: stats.total })}
+                                {stats.have > 0 && <> ({gb(stats.bytes)} GB)</>}.
+                                {lipsa > 0 && <> {t('Restul ocupă încă {gb} GB.', { gb: gb(stats.totalBytes - stats.bytes) })}</>}
+                            </>}
+                    </div>
+                    {bulk && <div className="srow-hint">{t('Se descarcă… {facute} din {total}', { facute: bulk.facute, total: bulk.total })}</div>}
+                    {mesaj && <div className="srow-hint">{mesaj}</div>}
+                </div>
+                <div className="srow-control">
                     {bulk ? (
-                        <>
-                            <button className="btn-sm" onClick={() => window.electron.accompaniment.stopAll()}>
-                                {t('Oprește')}
-                            </button>
-                            <span className="field-hint">
-                                {t('Se descarcă… {facute} din {total}', { facute: bulk.facute, total: bulk.total })}
-                            </span>
-                        </>
+                        <button className="sbtn" onClick={() => window.electron.accompaniment.stopAll()}>{t('Oprește')}</button>
                     ) : (
                         <>
-                            <button
-                                className="btn-sm"
-                                disabled={!stats || lipsa === 0}
-                                onClick={() => { setMesaj(''); window.electron.accompaniment.downloadAll(); }}
-                            >
-                                {stats && lipsa > 0 && <CloudDownload className="icon-xs" />}
-                                {stats && lipsa > 0
-                                    ? t('Descarcă acompaniamentul la cele {n} imnuri rămase ({gb} GB)', { n: lipsa, gb: gb(stats.totalBytes - stats.bytes) })
-                                    : t('Toate sunt descărcate')}
-                            </button>
                             {stats && stats.have > 0 && (
-                                <button
-                                    className="btn-sm"
-                                    onClick={async () => {
-                                        const r = await window.electron.accompaniment.removeAll();
-                                        setStats(r.stats);
-                                        setMesaj(t('Șterse {n} fișiere.', { n: r.sterse }));
-                                    }}
-                                >
-                                    {t('Șterge tot')}
-                                </button>
+                                <button className="sbtn-link" onClick={async () => {
+                                    const r = await window.electron.accompaniment.removeAll();
+                                    setStats(r.stats);
+                                    setMesaj(t('Șterse {n} fișiere.', { n: r.sterse }));
+                                }}>{t('Șterge tot')}</button>
                             )}
+                            <button className="sbtn" disabled={!stats || lipsa === 0}
+                                onClick={() => { setMesaj(''); window.electron.accompaniment.downloadAll(); }}>
+                                {stats && lipsa > 0 && <CloudDownload className="icon-xs" />}
+                                {stats && lipsa > 0 ? t('Descarcă tot') : t('Toate sunt descărcate')}
+                            </button>
                         </>
                     )}
                 </div>
-                {mesaj && <p className="field-hint">{mesaj}</p>}
-                <p className="field-hint">
-                    {t('Descărcarea se oprește singură cât timp proiecția e pe ecran, ca să nu-ți încarce internetul în timpul serviciului.')}
-                </p>
             </div>
-        </div>
+            <p className="scard-foot">
+                {t('Descărcarea se oprește singură cât timp proiecția e pe ecran, ca să nu-ți încarce internetul în timpul serviciului.')}
+            </p>
+        </>
     );
 }
 
@@ -9913,25 +9877,20 @@ function DownloadFolderPicker({ settings, onSave }: {
     const currentFolder = settings.downloadFolder || defaultFolder;
 
     return (
-        <div className="field">
-            <label>{t('Folder Descărcări YouTube')}</label>
-            <div className="field-row">
-                <span className="field-value" title={currentFolder}>
-                    {currentFolder ? currentFolder.split('/').slice(-2).join('/') : t('Se detectează...')}
-                </span>
-                <button className="btn-sm" onClick={async () => {
+        <div className="srow">
+            <div className="srow-text">
+                <div className="srow-label">{t('Folderul videoclipurilor')}</div>
+                <div className="srow-hint srow-path" title={currentFolder}>{currentFolder || t('Se detectează...')}</div>
+            </div>
+            <div className="srow-control">
+                {settings.downloadFolder && (
+                    <button className="sbtn-link" onClick={() => onSave({ downloadFolder: undefined })}>{t('Resetează')}</button>
+                )}
+                <button className="sbtn" onClick={async () => {
                     const p = await window.electron.dialog.selectFolder();
                     if (p) onSave({ downloadFolder: p });
                 }}>{t('Schimbă...')}</button>
-                {settings.downloadFolder && (
-                    <button className="btn-sm" onClick={() => onSave({ downloadFolder: undefined })}>
-                        {t('Resetează')}
-                    </button>
-                )}
             </div>
-            <p className="text-fg/40 text-xs mt-1">
-                {t('Folderul în care se salvează videoclipurile descărcate de pe YouTube.')}
-            </p>
         </div>
     );
 }
@@ -9969,12 +9928,12 @@ function DisplayPicker() {
                             onClick={() => { void window.electron.screen.choose(d.id).then(setLista); }}>
                             <Monitor className="icon-sm" />
                             <span className="display-name">{d.eticheta || d.nume || t('Ecran fără nume')}</span>
+                            {d.ales && <span className="display-badge">{t('Proiecția')}</span>}
                             <span className="display-meta">
                                 {[d.eticheta ? d.nume : '', `${d.width}×${d.height}`,
                                     d.internal ? t('ecranul laptopului') : d.isPrimary ? t('ecranul principal') : '']
                                     .filter(Boolean).join(' · ')}
                             </span>
-                            {d.ales && <span className="display-badge">{t('Proiecția')}</span>}
                         </button>
                         <input key={`${d.id}:${d.eticheta}`} className="editor-input display-label"
                             defaultValue={d.eticheta} maxLength={40}
@@ -9994,10 +9953,10 @@ function DisplayPicker() {
                 ))}
             </div>
             <div className="display-actions">
-                <button className="btn-sm" onClick={() => { void window.electron.screen.identify(); }}>
+                <button className="sbtn" onClick={() => { void window.electron.screen.identify(); }}>
                     {t('Arată etichetele')}
                 </button>
-                <button className="btn-sm" onClick={incarca}>{t('Detectează din nou')}</button>
+                <button className="sbtn-link" onClick={incarca}>{t('Detectează din nou')}</button>
             </div>
         </div>
     );
@@ -10018,69 +9977,59 @@ function BgFieldsEditor({ value, onChange }: {
     onChange: (patch: Partial<BgFields>) => void;
 }) {
     const t = useT();
+    const tip = value.bgType ?? 'color';
+    const fisier = (k: 'image' | 'video') => {
+        const cale = k === 'image' ? value.bgImagePath : value.bgVideoPath;
+        return (
+            <div className="srow">
+                <div className="srow-text">
+                    <div className="srow-label">{k === 'image' ? t('Imaginea de fundal') : t('Videoul de fundal')}</div>
+                    <div className="srow-hint srow-path" title={cale || ''}>
+                        {cale || (k === 'image' ? t('Niciuna aleasă') : t('Niciunul ales'))}
+                    </div>
+                </div>
+                <div className="srow-control">
+                    <button className="sbtn" onClick={async () => {
+                        const p = await window.electron.dialog.pickMedia(k);
+                        if (p) onChange(k === 'image' ? { bgImagePath: p } : { bgVideoPath: p });
+                    }}>{t('Alege...')}</button>
+                </div>
+            </div>
+        );
+    };
     return (
         <>
-            <div className="field" style={{ maxWidth: 380 }}>
-                <label>{t('Tip fundal')}</label>
-                <select
-                    value={value.bgType ?? 'color'}
-                    onChange={e => onChange({ bgType: e.target.value as BgFields['bgType'] })}
-                >
-                    <option value="color">{t('Culoare')}</option>
-                    <option value="image">{t('Imagine')}</option>
-                    <option value="video">{t('Video')}</option>
-                </select>
+            <div className="srow">
+                <div className="srow-text"><div className="srow-label">{t('Tip fundal')}</div></div>
+                <div className="srow-control">
+                    <div className="sseg">
+                        {(['color', 'image', 'video'] as const).map(k => (
+                            <button key={k} className={tip === k ? 'on' : ''} onClick={() => onChange({ bgType: k })}>
+                                {k === 'color' ? t('Culoare') : k === 'image' ? t('Imagine') : t('Video')}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
-
-            {(value.bgType ?? 'color') === 'color' && (
-                <div className="field">
-                    <label>{t('Culoarea fundalului')}</label>
-                    <input
-                        type="color"
-                        value={value.bgColor ?? '#000000'}
-                        onChange={e => onChange({ bgColor: e.target.value })}
-                    />
-                </div>
-            )}
-
-            {value.bgType === 'image' && (
-                <div className="field">
-                    <label>{t('Imaginea de fundal')}</label>
-                    <div className="field-row">
-                        <span className="field-value" title={value.bgImagePath || ''}>
-                            {value.bgImagePath || t('Niciuna aleasă')}
-                        </span>
-                        <button className="btn-sm" onClick={async () => {
-                            const p = await window.electron.dialog.pickMedia('image');
-                            if (p) onChange({ bgImagePath: p });
-                        }}>{t('Alege...')}</button>
+            {tip === 'color' && (
+                <div className="srow">
+                    <div className="srow-text"><div className="srow-label">{t('Culoarea fundalului')}</div></div>
+                    <div className="srow-control">
+                        <input type="color" className="scolor" value={value.bgColor ?? '#000000'}
+                            onChange={e => onChange({ bgColor: e.target.value })} />
                     </div>
                 </div>
             )}
-
-            {value.bgType === 'video' && (
-                <div className="field">
-                    <label>{t('Videoul de fundal')}</label>
-                    <div className="field-row">
-                        <span className="field-value" title={value.bgVideoPath || ''}>
-                            {value.bgVideoPath || t('Niciunul ales')}
-                        </span>
-                        <button className="btn-sm" onClick={async () => {
-                            const p = await window.electron.dialog.pickMedia('video');
-                            if (p) onChange({ bgVideoPath: p });
-                        }}>{t('Alege...')}</button>
+            {tip === 'image' && fisier('image')}
+            {tip === 'video' && fisier('video')}
+            {(tip === 'image' || tip === 'video') && (
+                <div className="srow">
+                    <div className="srow-text"><div className="srow-label">{t('Cât de vizibil e fundalul')}</div></div>
+                    <div className="srow-control srow-range">
+                        <input type="range" min="0" max="1" step="0.05" value={value.bgOpacity ?? 1}
+                            onChange={e => onChange({ bgOpacity: parseFloat(e.target.value) })} />
+                        <span className="srow-value">{((value.bgOpacity ?? 1) * 100).toFixed(0)}%</span>
                     </div>
-                </div>
-            )}
-
-            {(value.bgType === 'image' || value.bgType === 'video') && (
-                <div className="field">
-                    <label>{t('Cât de vizibil e fundalul: {pct}%', { pct: ((value.bgOpacity ?? 1) * 100).toFixed(0) })}</label>
-                    <input
-                        type="range" min="0" max="1" step="0.05"
-                        value={value.bgOpacity ?? 1}
-                        onChange={e => onChange({ bgOpacity: parseFloat(e.target.value) })}
-                    />
                 </div>
             )}
         </>
