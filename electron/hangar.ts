@@ -464,6 +464,8 @@ interface MessagesFile {
   annRead?: Record<string, true>;
   /** Cât a stat fiecare anunț pe ecran, în secunde — numărătoarea continuă după repornire. */
   annShown?: Record<string, number>;
+  /** Când a apărut prima oară pe ecran fiecare anunț (ms), pentru expirarea celor cu numărătoare. */
+  annFirstShown?: Record<string, number>;
   /** „Am citit” a cărui confirmare n-a ajuns încă în hangar (fără internet); pleacă la următoarea verificare. */
   annReadPending?: Record<string, true>;
   /** Codul de deblocare aprobat de autori în hangar („Deblochează”), încă nefolosit. */
@@ -483,6 +485,7 @@ function readMessages(deps: HangarDeps): MessagesFile {
       announcements: Array.isArray(raw.announcements) ? raw.announcements : [],
       annRead: raw.annRead ?? {},
       annShown: raw.annShown ?? {},
+      annFirstShown: raw.annFirstShown ?? {},
       annReadPending: raw.annReadPending ?? {},
       unlockGrant: typeof raw.unlockGrant === 'string' ? raw.unlockGrant : undefined,
     };
@@ -561,6 +564,13 @@ export async function trackUnlockDone(deps: HangarDeps): Promise<void> {
   }, 6000);
 }
 
+/**
+ * Un anunț cu numărătoare dispare la 14 zile după ce a apărut prima oară pe ecran, chiar
+ * dacă timpul cerut nu s-a împlinit (decizia ownerului, 2026-12-31): un calculator folosit
+ * doar duminica nu trebuie să-l poarte luni de zile.
+ */
+const ANUNT_CU_NUMARATOARE_EXPIRA_MS = 14 * 24 * 3600 * 1000;
+
 /** Anunțurile de arătat: necitite și încă valabile, cu cât au stat deja pe ecran. */
 export function listAnnouncements(deps: HangarDeps): (Announcement & { shown: number })[] {
   const m = readMessages(deps);
@@ -568,6 +578,11 @@ export function listAnnouncements(deps: HangarDeps): (Announcement & { shown: nu
   return (m.announcements ?? [])
     .filter(a => !m.annRead?.[String(a.id)])
     .filter(a => !a.until || !Number.isFinite(Date.parse(a.until)) || Date.parse(a.until) > acum)
+    .filter(a => {
+      const prima = m.annFirstShown?.[String(a.id)];
+      const cuNumaratoare = a.important && a.min_seconds > 0;
+      return !cuNumaratoare || !prima || acum - prima < ANUNT_CU_NUMARATOARE_EXPIRA_MS;
+    })
     .map(a => ({ ...a, shown: m.annShown?.[String(a.id)] ?? 0 }));
 }
 
@@ -576,6 +591,11 @@ export function addAnnouncementShown(deps: HangarDeps, id: number, seconds: numb
   if (!Number.isFinite(seconds) || seconds <= 0) return;
   const m = readMessages(deps);
   m.annShown = { ...(m.annShown ?? {}), [String(id)]: (m.annShown?.[String(id)] ?? 0) + Math.min(seconds, 120) };
+  if (!m.annFirstShown?.[String(id)]) {
+    // Prima oară pe ecran = primele secunde numărate. Cele văzute înainte de versiunea asta
+    // n-au dată: încep cele 14 zile de acum.
+    m.annFirstShown = { ...(m.annFirstShown ?? {}), [String(id)]: Date.now() };
+  }
   writeMessages(deps, m);
 }
 

@@ -15,7 +15,7 @@
 - Jos în fereastra principală apare o bară cu tastele care merg în acel moment: altele când căutați, când e un imn sau un verset pe ecran, la Video sau la Anunțuri. Se poate ascunde din Setări → Aplicația.
 - În Setări, paginile Ecran și text și Fundal arată sus cum iese proiecția pe ecranul mare, cu un imn sau un verset la alegere; se schimbă pe loc când modificați culori, fonturi, mărimea textului sau fundalul.
 - Setările se pot salva într-un fișier și încărca pe alt calculator (Setări → Biserica → Copie de siguranță): culorile, fonturile, mărimile, fundalurile cu imaginile lor, volumul acompaniamentului, tema, limba și datele bisericii. Ecranele, ieșirea sunetului și parola rămân cele ale fiecărui calculator; dacă lipsește un videoclip de fundal, aplicația spune care și păstrează fundalul de până atunci.
-- Anunțurile importante de la autori stau pe ecran cât au cerut autorii înainte să apară „Am citit”: până acum timpul se oprea la 10 minute și, după fiecare verificare a mesajelor, unele secunde se numărau de două ori.
+- Anunțurile importante de la autori stau pe ecran cât au cerut autorii înainte să apară „Am citit”: până acum timpul se oprea la 10 minute și, după fiecare verificare a mesajelor, unele secunde se numărau de două ori. Un astfel de anunț dispare singur la două săptămâni după ce a apărut prima oară, chiar dacă timpul cerut nu s-a împlinit.
 
 ---
 
