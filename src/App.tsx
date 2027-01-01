@@ -1056,9 +1056,9 @@ function App() {
     const stopProjection = useCallback(async () => {
         await window.electron.projection.close();
         setProjecting(false);
-        setProjSlideIndex(0);
+        if (previewType !== 'bible') setProjSlideIndex(0);
         setPreviewLive(false);
-    }, []);
+    }, [previewType]);
 
     // ── Acompaniament: redare ─────────────────────────────────────────────────
     // Oprirea se face cu stingere lină (~1,2 s). O tăiere bruscă în mijlocul unui
@@ -1468,7 +1468,7 @@ function App() {
         window.electron.projection.onClosed(() => {
             setProjecting(false);
             setEcranLipsa(null);
-            setProjSlideIndex(0);
+            if (previewType !== 'bible') setProjSlideIndex(0);
             setPreviewLive(false);
             accStop(true);
             realtimeCtl.notifyClosed();
@@ -1482,7 +1482,7 @@ function App() {
             window.electron.projection.offControllerSync();
             window.electron.projection.offOperatorNav();
         };
-    }, [accStop, accPreia]);
+    }, [accStop, accPreia, previewType]);
 
     // ── Tab switch ──
     const switchTab = useCallback((newTab: Tab) => {
@@ -1552,6 +1552,11 @@ function App() {
             setPreviewLive(false);
         }
     }, [verses, selectedChapter, books, selectedBookId]);
+
+    // Versetul marcat în listă urmează proiecția (săgeți, bara de jos, tastele de pe ecran).
+    useEffect(() => {
+        if (previewType === 'bible' && previewSections.length > 0) setSelectedVerseIdx(projSlideIndex);
+    }, [previewType, previewSections.length, projSlideIndex]);
 
     // Esc golește previzualizarea, dar capitolul și lista de versete rămân pe ecran.
     // Efectul de mai sus nu se mai declanșează (`verses` n-a fost înlocuit), așa că
@@ -2623,7 +2628,8 @@ function App() {
                     ) : bibleSearchResults ? (
                         <BibleSearchResultsList
                             results={bibleSearchResults}
-                            selectedIdx={selectedVerseIdx}
+                            selectedIdx={bibleSearchResults.findIndex(v => v.book_id === selectedBookId
+                                && v.chapter === selectedChapter && v.verse === verses[selectedVerseIdx]?.verse)}
                             searchScope={bibleSearchScope?.label}
                             openScope={
                                 selectedBookName
@@ -2655,8 +2661,10 @@ function App() {
                             chapters={chapters}
                             verses={verses}
                             selectedVerseIdx={selectedVerseIdx}
+                            live={projecting && previewLive && previewType === 'bible'}
                             onSelectChapter={selectChapter}
                             onSelectVerse={alegeVersetul}
+                            onProjectVerse={(i) => { if (projecting) void goLivePreview(); else void startProjection(i); }}
                             onBackToChapters={() => { setSelectedChapter(null); setVerses([]); }}
                         />
                     )}
@@ -2682,6 +2690,8 @@ function App() {
                         onClearPreview={clearPreview}
                         onNavigateSlide={navigateSlide}
                         onSelectSlide={(i) => setProjSlideIndex(i)}
+                        marime={marimeProiectie}
+                        setariDeschise={modalOpen === 'settings'}
                         videoUrl={videoUrl}
                         videoStatus={videoStatus}
                         videoName={videoName}
@@ -3288,7 +3298,7 @@ function HymnList({
 
 function BibleContentArea({
     selectedBookId, selectedBookName, selectedChapter, chapters, verses,
-    selectedVerseIdx, onSelectChapter, onSelectVerse, onBackToChapters,
+    selectedVerseIdx, live, onSelectChapter, onSelectVerse, onProjectVerse, onBackToChapters,
 }: {
     selectedBookId: number | null;
     selectedBookName: string;
@@ -3296,11 +3306,21 @@ function BibleContentArea({
     chapters: number[];
     verses: BibleVerse[];
     selectedVerseIdx: number;
+    /** Versetul ales e chiar cel de pe ecranul mare. */
+    live: boolean;
     onSelectChapter: (ch: number) => void;
     onSelectVerse: (idx: number) => void;
+    onProjectVerse: (idx: number) => void;
     onBackToChapters: () => void;
 }) {
     const t = useT();
+    const listRef = useRef<HTMLDivElement>(null);
+    // La click versetul e deja sub mouse: derulat, al doilea click din dublu-click ar nimeri altul.
+    const dinClick = useRef(false);
+    useEffect(() => {
+        if (dinClick.current) { dinClick.current = false; return; }
+        listRef.current?.querySelector('.verse-item.selected')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, [verses, selectedVerseIdx, live]); // live: bara de jos apare și micșorează lista
     if (!selectedBookId) {
         return (
             <div className="content-inner">
@@ -3344,12 +3364,13 @@ function BibleContentArea({
             {selectedChapter && (
                 <div className="bible-verses-section">
                     <div className="content-status">{t('{n} versete', { n: verses.length })}</div>
-                    <div className="verse-list">
+                    <div className="verse-list" ref={listRef}>
                         {verses.map((v, i) => (
                             <div
                                 key={i}
-                                className={`verse-item ${selectedVerseIdx === i ? 'selected' : ''}`}
-                                onClick={() => onSelectVerse(i)}
+                                className={`verse-item ${selectedVerseIdx === i ? `selected ${live ? 'live' : ''}` : ''}`}
+                                onClick={() => { dinClick.current = live || i !== selectedVerseIdx; onSelectVerse(i); }}
+                                onDoubleClick={() => onProjectVerse(i)}
                             >
                                 <span className="verse-num">{v.verse}</span>
                                 <span className="verse-text">{v.text}</span>
@@ -4064,9 +4085,12 @@ function PreviewPanel({
     previewType, previewSections, previewTitle, previewNumber,
     projecting, projSlideIndex, previewLive,
     onStartProjection, onGoLive, onStopProjection, onClearPreview, onNavigateSlide, onSelectSlide,
-    videoUrl, videoStatus, videoName, floatingActive = false, accompaniment, tab,
+    videoUrl, videoStatus, videoName, floatingActive = false, accompaniment, tab, marime, setariDeschise,
 }: {
     tab: Tab;
+    /** Mărimea textului raportată de proiecție, cu tot cu ajustarea din A− / A+. */
+    marime: MarimeProiectie | null;
+    setariDeschise: boolean;
     previewType: 'hymn' | 'bible' | null;
     previewSections: { text: string; type: string; label: string }[];
     previewTitle: string;
@@ -4107,7 +4131,7 @@ function PreviewPanel({
 
     const fontSize = useMemo(() => {
         if (!containerWidth || !previewSections.length) return null;
-        if (previewType !== 'hymn' && previewType !== 'bible') return null;
+        if (previewType !== 'hymn') return null;
         const availWidth = containerWidth - 36; // padding + borders
         if (availWidth <= 0) return null;
         const canvas = document.createElement('canvas');
@@ -4131,10 +4155,6 @@ function PreviewPanel({
 
         const scale = availWidth / maxLineWidth;
         const ideal = baseMeasure * scale;
-        // Hymns: clamp 9-22px | Bible: clamp 12-28px (single verse, allow larger)
-        if (previewType === 'bible') {
-            return Math.min(Math.max(ideal, 12), 28);
-        }
         return Math.min(Math.max(ideal, 9), 22);
     }, [containerWidth, previewSections, previewType]);
 
@@ -4229,7 +4249,11 @@ function PreviewPanel({
                 <span className="slide-counter">{projSlideIndex + 1}/{previewSections.length}</span>
             </div>
             <div className="preview-body" ref={bodyRef}>
-                {previewSections.map((sec, i) => {
+                {previewType === 'bible' ? (
+                    <PrevizualizareVerset sections={previewSections} index={projSlideIndex} title={previewTitle}
+                        marime={projecting && marime?.tab === 'biblia' ? marime.baza + marime.ajustare : undefined}
+                        setariDeschise={setariDeschise} />
+                ) : previewSections.map((sec, i) => {
                     let cls = 'preview-section clickable';
                     if (projecting && i === projSlideIndex) cls += ' current';
                     else if (!projecting && i === projSlideIndex) cls += ' selected';
@@ -6078,13 +6102,16 @@ const PREVIZ_VERSET: ProjectionSlideData = {
  * micșorată într-un iframe (`projectionPreview.ts`). Primește setările de acum, deci
  * se schimbă pe loc la culori, fonturi, mărime și fundal.
  */
-function PrevizualizareProiectie({ settings }: { settings: AppSettings }) {
+function EcranMicsorat({ settings, slide, latimeMax, inaltimeMax = Infinity }: {
+    settings: AppSettings;
+    slide: ProjectionSlideData;
+    latimeMax: number;
+    inaltimeMax?: number;
+}) {
     const t = useT();
-    const [fel, setFel] = useState<'imn' | 'verset'>('imn');
     const [ecran, setEcran] = useState({ w: 1920, h: 1080 });
     const [gata, setGata] = useState(false);
     const frameRef = useRef<HTMLIFrameElement>(null);
-    const LATIME = 360;
 
     useEffect(() => {
         // Fereastra de proiecție are mărimea ecranului în pixeli logici: un ecran 4K
@@ -6104,19 +6131,74 @@ function PrevizualizareProiectie({ settings }: { settings: AppSettings }) {
     }, []);
 
     useEffect(() => {
-        const m: MesajPrevizualizare = { tip: MESAJ_PREVIZUALIZARE, setari: settings, slide: fel === 'imn' ? PREVIZ_IMN : PREVIZ_VERSET };
+        const m: MesajPrevizualizare = { tip: MESAJ_PREVIZUALIZARE, setari: settings, slide };
         frameRef.current?.contentWindow?.postMessage(m, '*');
-    }, [settings, fel, gata]);
+    }, [settings, slide, gata]);
 
-    const scara = LATIME / ecran.w;
+    const scara = Math.min(latimeMax / ecran.w, inaltimeMax / ecran.h);
     const src = `${window.location.href.split(/[?#]/)[0]}?mode=preview`;
+    return (
+        <div className="spreview-box" style={{ width: Math.round(ecran.w * scara), height: Math.round(ecran.h * scara) }}>
+            <iframe ref={frameRef} src={src} title={t('Cum arată pe ecranul mare')} tabIndex={-1} aria-hidden="true"
+                style={{ width: ecran.w, height: ecran.h, transform: `scale(${scara})` }} />
+        </div>
+    );
+}
+
+/** Coloana din dreapta la Biblie: versetul ales, exact cum iese pe ecranul mare. */
+function PrevizualizareVerset({ sections, index, title, marime, setariDeschise }: {
+    sections: { text: string; type: string; label: string }[];
+    index: number;
+    title: string;
+    /** Mărimea de acum de pe ecran; lipsă = cea din Setări. */
+    marime?: number;
+    setariDeschise: boolean;
+}) {
+    const [setari, setSetari] = useState<AppSettings | null>(null);
+    const [loc, setLoc] = useState({ w: 0, h: 0 });
+    const locRef = useRef<HTMLDivElement>(null);
+
+    // Recitite la închiderea Setărilor: acolo se schimbă culorile, fontul și fundalul.
+    useEffect(() => {
+        if (!setariDeschise) window.electron.settings.get().then(setSetari).catch(() => setSetari({}));
+    }, [setariDeschise]);
+
+    useEffect(() => {
+        if (!locRef.current) return;
+        const ro = new ResizeObserver(([e]) => setLoc({ w: e.contentRect.width, h: e.contentRect.height }));
+        ro.observe(locRef.current);
+        return () => ro.disconnect();
+    }, []);
+
+    const settings = useMemo(() => marime === undefined ? setari : {
+        ...setari, projectionFontSizeByTab: { ...setari?.projectionFontSizeByTab, biblia: marime },
+    }, [setari, marime]);
+    const slide = useMemo<ProjectionSlideData>(() => ({
+        sections: sections.map(s => ({ text: s.text, type: s.type as 'strofa' | 'refren' } as HymnSection)),
+        currentIndex: index,
+        hymnTitle: title,
+        hymnNumber: '',
+        contentType: 'bible',
+        bibleRef: `${title}:${sections[index]?.label.replace('v. ', '') ?? ''}`,
+    }), [sections, index, title]);
+
+    return (
+        <div className="preview-screen" ref={locRef}>
+            {settings && loc.w > 0 && (
+                <EcranMicsorat settings={settings} slide={slide} latimeMax={loc.w} inaltimeMax={loc.h} />
+            )}
+        </div>
+    );
+}
+
+/** Previzualizarea din Setări, cu un imn sau un verset de probă. */
+function PrevizualizareProiectie({ settings }: { settings: AppSettings }) {
+    const t = useT();
+    const [fel, setFel] = useState<'imn' | 'verset'>('imn');
     return (
         <div className="spreview-sticky">
             <section className="scard spreview">
-                <div className="spreview-box" style={{ width: LATIME, height: Math.round(ecran.h * scara) }}>
-                    <iframe ref={frameRef} src={src} title={t('Cum arată pe ecranul mare')} tabIndex={-1} aria-hidden="true"
-                        style={{ width: ecran.w, height: ecran.h, transform: `scale(${scara})` }} />
-                </div>
+                <EcranMicsorat settings={settings} slide={fel === 'imn' ? PREVIZ_IMN : PREVIZ_VERSET} latimeMax={360} />
                 <div className="spreview-side">
                     <h3>{t('Cum arată pe ecranul mare')}</h3>
                     <p>{t('Se schimbă pe loc când modifici ceva mai jos.')}</p>
