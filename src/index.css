@@ -25,3 +25,21 @@ body.projection-mode #root {
 /* buleturile/numerele pe PROIECȚIE (preflight-ul Tailwind le resetează) */
 .pres-shape-view ul { list-style: disc outside; }
 .pres-shape-view ol { list-style: decimal outside; }
+
+/* efectele casetelor din prezentări (src/presEffects.ts dă durata și tăria) */
+@keyframes pres-fx-pulse {
+  0%, 100% { transform: scale(1); opacity: var(--fx-lo); }
+  50% { transform: scale(var(--fx-scale)); opacity: 1; }
+}
+@keyframes pres-fx-fadeIn {
+  from { opacity: 0; transform: translateY(var(--fx-rise)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pres-fx-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(calc(-1 * var(--fx-rise))); }
+}
+@keyframes pres-fx-blink {
+  0%, 70%, 100% { opacity: 1; }
+  82% { opacity: var(--fx-lo); }
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { keyAction } from './projectionKeys';
 import { FONT_PROIECTIE, freeTextVw, zeroMessageSize } from './timerText';
+import { presEffectStyle } from './presEffects';
 import { ActiuneMarime, AppSettings, HymnSection, ProjectionSlideData, ProjectionTimerData, ProjectionTextData } from './vite-env';
 
 // Mărimea textului pe proiecție (1.2 = 120%). Aceleași limite ca în Setări.
@@ -714,24 +715,28 @@ export function ProjectionPage() {
             <div
               className="absolute inset-0"
               style={{
+                containerType: 'inline-size',
                 fontSize: `calc(3.2vw * ${(bg.projectionFontSize ?? 1.2) * zoomLevel / 1.2})`,
                 color: freeText.textColor ?? bg.contentTextColor ?? '#ffffff',
                 ...(freeText.fontFamily ? { fontFamily: freeText.fontFamily } : {}),
               }}
             >
+              {/* cheia se schimbă cu slide-ul, ca „Apare încet" să pornească din nou;
+                  la editările pe același slide efectele continuă neîntrerupte */}
               {freeText.shapes.map((sh, i) => sh.imageSrc ? (
                 <div
-                  key={i}
+                  key={`${freeText.slideKey ?? ''}-${i}`}
                   className="pres-shape-view"
-                  style={{ position: 'absolute', left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%` }}
+                  style={{ position: 'absolute', left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%`, ...presEffectStyle(sh) }}
                 >
                   <img src={`localfile://${encodeURI(sh.imageSrc)}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                 </div>
               ) : (
                 <div
-                  key={i}
+                  key={`${freeText.slideKey ?? ''}-${i}`}
                   className="pres-shape-view"
                   style={{
+                    ...presEffectStyle(sh),
                     position: 'absolute',
                     left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, minHeight: `${sh.h}%`,
                     textShadow: '0 2px 16px rgba(0,0,0,0.55)',

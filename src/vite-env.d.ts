@@ -156,7 +156,12 @@ export interface PresShape {
   columns?: number;   // împărțirea textului pe coloane (1–3)
   fontScale?: number; // multiplicator de mărime per casetă (1 = normal)
   imageSrc?: string;  // dacă e setat, caseta e o IMAGINE (cale absolută în cache), nu text
+  effect?: PresEffect;              // efectul casetei pe ecran (lipsă = fără efect)
+  effectSpeed?: 'slow' | 'fast';    // lipsă = normal
+  effectSize?: 'small' | 'large';   // cât de tare; lipsă = mediu
 }
+
+export type PresEffect = 'pulse' | 'fadeIn' | 'float' | 'blink';
 
 // ce a reușit importul de PPT să aducă — pentru un toast informativ
 export interface ImportSummary {
@@ -177,6 +182,7 @@ export interface PresSlide {
 export interface Presentation {
   name: string;
   slides: PresSlide[];
+  transparent?: boolean;  // fără fundalul din fișier: totul apare peste fundalul aplicației
 }
 
 export interface TemplateInfo { file: string; name: string; builtin?: boolean }
@@ -187,6 +193,7 @@ export interface ProjectionTextData {
   background?: { type: 'color' | 'gradient' | 'image'; value: string } | null;
   textColor?: string;       // culoarea textului (override peste contentTextColor global)
   fontFamily?: string;      // fontul anunțului (gol = fontul implicit al proiecției)
+  slideKey?: string;        // se schimbă odată cu slide-ul: efectele de intrare pornesc din nou
 }
 
 /** O problemă sau o sugestie trimisă autorilor, cu starea și răspunsul lor. */

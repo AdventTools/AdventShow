@@ -16,7 +16,8 @@ import { parseLegacyPptTextSlides } from './import';
 //
 // Fidelitate: textul + structura (liste, aliniere, poziții, culori, mărimi),
 // fundalul (solid/gradient/imagine, cu moștenire layout/master/temă) și imaginile
-// (p:pic). Se pierd intenționat: animațiile și formele vectoriale decorative.
+// (p:pic). Animațiile devin unul din efectele noastre simple (vezi
+// effectsFromTiming); se pierd intenționat formele vectoriale decorative.
 // ═════════════════════════════════════════════════════════════════════════════
 
 export interface PresShape {
@@ -29,7 +30,12 @@ export interface PresShape {
   columns?: number;   // împărțirea textului pe coloane (1–3)
   fontScale?: number; // multiplicator de mărime per casetă (1 = normal)
   imageSrc?: string;  // dacă e setat, caseta e o IMAGINE (cale absolută în cache), nu text
+  effect?: PresEffect;              // efectul casetei pe ecran (lipsă = fără efect)
+  effectSpeed?: 'slow' | 'fast';    // lipsă = normal
+  effectSize?: 'small' | 'large';   // cât de tare; lipsă = mediu
 }
+
+export type PresEffect = 'pulse' | 'fadeIn' | 'float' | 'blink';
 
 export interface PresSlide {
   bgColor?: string;       // fundal solid (#rrggbb)
@@ -41,6 +47,7 @@ export interface PresSlide {
 export interface Presentation {
   name: string;
   slides: PresSlide[];
+  transparent?: boolean;  // fără fundalul din fișier: totul apare peste fundalul aplicației
 }
 
 // rezumatul a ceea ce a reușit importul să aducă — pentru un toast informativ
@@ -327,11 +334,79 @@ async function extractBlipToCache(zip: JSZip, fromXmlPath: string, blipId: strin
 type EmuRect = { x: number; y: number; w: number; h: number };
 type EmuMap = (x: number, y: number, w: number, h: number) => EmuRect;
 
+// ── Animații (p:timing) → efectele noastre ───────────────────────────────────
+// Păstrăm doar ce are corespondent: Grow/Shrink repetat la nesfârșit → «Puls»;
+// o intrare repetată dus-întors → «Clipește rar»; orice altă intrare → «Apare
+// încet». Restul animațiilor se pierd, iar slide-ul se importă oricum.
+
+type ShapeFx = Pick<PresShape, 'effect' | 'effectSpeed' | 'effectSize'>;
+const FX_RANK: Record<PresEffect, number> = { pulse: 3, blink: 2, float: 1, fadeIn: 1 };
+
+// toate nodurile cu cheia dată, oricât de adânc (xml2js: obiecte cu liste)
+function collectNodes(node: unknown, key: string, out: XmlNode[]): void {
+  if (Array.isArray(node)) { for (const n of node) collectNodes(n, key, out); return; }
+  if (!node || typeof node !== 'object') return;
+  for (const [k, v] of Object.entries(node as XmlNode)) {
+    if (k === '$') continue;
+    if (k === key && Array.isArray(v)) out.push(...v.filter(x => x && typeof x === 'object'));
+    collectNodes(v, key, out);
+  }
+}
+
+function speedFromMs(ms: number, normalMs: number): PresShape['effectSpeed'] {
+  if (!(ms > 0)) return undefined;
+  if (ms <= normalMs * 0.65) return 'fast';
+  if (ms >= normalMs * 1.6) return 'slow';
+  return undefined;
+}
+
+function withoutEmpty(fx: ShapeFx): ShapeFx {
+  return Object.fromEntries(Object.entries(fx).filter(([, v]) => v !== undefined)) as ShapeFx;
+}
+
+/** Efectul fiecărei forme animate din slide, după `spid` (id-ul din p:cNvPr). */
+function effectsFromTiming(sld: XmlNode | undefined): Map<string, ShapeFx> {
+  const out = new Map<string, ShapeFx>();
+  const ctns: XmlNode[] = [];
+  collectNodes(sld?.['p:timing'], 'p:cTn', ctns);
+  for (const ctn of ctns) {
+    const a = ctn['$'] ?? {};
+    if (a.presetClass !== 'emph' && a.presetClass !== 'entr') continue;
+    const repeat = a.repeatCount === 'indefinite';
+    const inner: XmlNode[] = [];
+    collectNodes(ctn, 'p:cTn', inner);
+    const dur = Math.max(0, ...inner.map(c => parseInt(c['$']?.dur ?? '')).filter(Number.isFinite));
+    let fx: ShapeFx | null = null;
+    if (a.presetClass === 'emph' && a.presetID === '6' && repeat) {
+      const bys: XmlNode[] = [];
+      collectNodes(ctn, 'p:by', bys);
+      const by = parseInt(bys[0]?.['$']?.x ?? '') / 100000;
+      const size = !Number.isFinite(by) ? undefined : by >= 1.22 ? 'large' as const : by <= 1.1 ? 'small' as const : undefined;
+      fx = { effect: 'pulse', effectSpeed: speedFromMs(dur, 700), effectSize: size };
+    } else if (a.presetClass === 'entr' && repeat && a.autoRev === '1') {
+      fx = { effect: 'blink', effectSpeed: speedFromMs(dur, 700) };
+    } else if (a.presetClass === 'entr' && !repeat) {
+      fx = { effect: 'fadeIn', effectSpeed: speedFromMs(dur, 600) };
+    }
+    if (!fx) continue;
+    const tgts: XmlNode[] = [];
+    collectNodes(ctn, 'p:spTgt', tgts);
+    for (const tg of tgts) {
+      const id = tg['$']?.spid;
+      if (!id) continue;
+      const prev = out.get(id);
+      if (!prev || FX_RANK[fx.effect!] > FX_RANK[prev.effect!]) out.set(id, withoutEmpty(fx));
+    }
+  }
+  return out;
+}
+
 // adună recursiv p:pic dintr-un nod (spTree sau grup), aplicând transformarea
-// de coordonate a grupului (off/ext vs chOff/chExt)
+// de coordonate a grupului (off/ext vs chOff/chExt); `ids` = id-ul pozei, apoi
+// ale grupurilor în care stă (o animație pe grup se aplică și pozelor din el)
 async function collectImages(
   zip: JSZip, slideXmlPath: string, node: XmlNode, cacheDir: string | undefined,
-  mapEmu: EmuMap, out: { rect: EmuRect; src: string }[],
+  mapEmu: EmuMap, out: { rect: EmuRect; src: string; ids: string[] }[], groupIds: string[] = [],
 ): Promise<void> {
   if (!cacheDir) return;
   for (const pic of node['p:pic'] ?? []) {
@@ -342,9 +417,12 @@ async function collectImages(
     if (!blipId || !off || !ext) continue;
     const src = await extractBlipToCache(zip, slideXmlPath, blipId, cacheDir);
     if (!src) continue;
-    out.push({ rect: mapEmu(+off.x, +off.y, +ext.cx, +ext.cy), src });
+    const id = pic['p:nvPicPr']?.[0]?.['p:cNvPr']?.[0]?.['$']?.id;
+    out.push({ rect: mapEmu(+off.x, +off.y, +ext.cx, +ext.cy), src, ids: id ? [id, ...groupIds] : groupIds });
   }
   for (const grp of node['p:grpSp'] ?? []) {
+    const gid = grp['p:nvGrpSpPr']?.[0]?.['p:cNvPr']?.[0]?.['$']?.id;
+    const ids = gid ? [gid, ...groupIds] : groupIds; // cel mai apropiat grup primul
     const gx = grp['p:grpSpPr']?.[0]?.['a:xfrm']?.[0];
     const off = gx?.['a:off']?.[0]?.['$'];
     const ext = gx?.['a:ext']?.[0]?.['$'];
@@ -355,9 +433,9 @@ async function collectImages(
       const sy = (+ext.cy) / (+chExt.cy || 1);
       const childMap: EmuMap = (x, y, w, h) =>
         mapEmu(+off.x + (x - +chOff.x) * sx, +off.y + (y - +chOff.y) * sy, w * sx, h * sy);
-      await collectImages(zip, slideXmlPath, grp, cacheDir, childMap, out);
+      await collectImages(zip, slideXmlPath, grp, cacheDir, childMap, out, ids);
     } else {
-      await collectImages(zip, slideXmlPath, grp, cacheDir, mapEmu, out);
+      await collectImages(zip, slideXmlPath, grp, cacheDir, mapEmu, out, ids);
     }
   }
 }
@@ -397,6 +475,7 @@ async function parsePptx(filePath: string, cacheDir?: string): Promise<{ present
     // fundal: slide → layout → master (culoare / gradient / imagine extrasă)
     Object.assign(slide, await extractBackground(zip, file, cacheDir));
     if (slide.bgColor || slide.bgGradient || slide.bgImage) summary.background = true;
+    const fxById = effectsFromTiming(doc?.['p:sld']);
 
     let noCoordIndex = 0;
     for (const sp of spTree?.['p:sp'] ?? []) {
@@ -430,6 +509,7 @@ async function parsePptx(filePath: string, cacheDir?: string): Promise<{ present
       // ancorarea verticală a textului în casetă (centru/jos)
       const anchorRaw = txBody['a:bodyPr']?.[0]?.['$']?.anchor;
       const anchor = anchorRaw === 'ctr' ? 'middle' as const : anchorRaw === 'b' ? 'bottom' as const : undefined;
+      const spId = sp?.['p:nvSpPr']?.[0]?.['p:cNvPr']?.[0]?.['$']?.id;
 
       slide.shapes.push({
         x: Math.max(0, Math.min(98, x)),
@@ -438,6 +518,7 @@ async function parsePptx(filePath: string, cacheDir?: string): Promise<{ present
         h: Math.max(2, Math.min(100, h)),
         html,
         ...(anchor ? { anchor } : {}),
+        ...(spId ? fxById.get(spId) : {}),
       });
       summary.textBoxes++;
     }
@@ -445,9 +526,10 @@ async function parsePptx(filePath: string, cacheDir?: string): Promise<{ present
     // imagini (p:pic) — extrase ca elemente; o poză care acoperă tot slide-ul și
     // nu avem deja fundal devine fundal-imagine, restul devin casete-imagine
     // (puse ÎNAINTEA textului în array → text desenat peste imagini)
-    const picOut: { rect: EmuRect; src: string }[] = [];
+    const picOut: { rect: EmuRect; src: string; ids: string[] }[] = [];
     await collectImages(zip, file, spTree ?? {}, cacheDir, (px, py, pw, ph) => ({ x: px, y: py, w: pw, h: ph }), picOut);
-    for (const { rect, src } of picOut) {
+    for (const { rect, src, ids } of picOut) {
+      const fxId = ids.find(id => fxById.has(id));
       const x = (rect.x / slideW) * 100, y = (rect.y / slideH) * 100;
       const w = (rect.w / slideW) * 100, h = (rect.h / slideH) * 100;
       const coversSlide = x <= 2 && y <= 2 && w >= 96 && h >= 96;
@@ -462,6 +544,7 @@ async function parsePptx(filePath: string, cacheDir?: string): Promise<{ present
           h: Math.max(2, Math.min(100, h)),
           html: '',
           imageSrc: src,
+          ...(fxId ? fxById.get(fxId) : {}),
         });
       }
       summary.images++;
@@ -519,8 +602,11 @@ export async function parsePresentationFile(filePath: string, cacheDir?: string)
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Șabloane (template-uri): JSON-uri cu modelul Presentation.
-//  • cele STANDARD vin cu aplicația (extraResources/templates) și se copiază la
-//    pornire în userData/templates DOAR dacă lipsesc (nu suprascriu nimic);
+//  • cele STANDARD vin cu aplicația (extraResources/templates) și se copiază în
+//    userData/templates O SINGURĂ DATĂ (lista în _seeded.json): nu suprascriu
+//    nimic, iar unul șters de biserică nu revine nici la pornire, nici la upgrade;
+//  • un șablon standard își poate aduce imaginile: `imageSrc` doar cu numele
+//    fișierului (ex. telefon-interzis.png), copiat lângă el și rezolvat la încărcare;
 //  • cele CUSTOM ale bisericii stau tot în userData/templates → upgrade-urile
 //    nu le ating niciodată (installerul nu umblă în userData).
 // ═════════════════════════════════════════════════════════════════════════════
@@ -540,7 +626,28 @@ const LEGACY_SEED_NAMES: Record<string, string> = {
   'pauza.json': 'Pauză.json',
 };
 
-const BUILTIN_ASCII = Object.keys(LEGACY_SEED_NAMES);
+const BUILTIN_ASCII = [...Object.keys(LEGACY_SEED_NAMES), 'inchideti-telefoanele.json'];
+
+const SEEDED_FILE = '_seeded.json';
+// imagine livrată lângă șablon: doar un nume simplu de fișier, fără cale
+const RE_TEMPLATE_IMAGE = /^[\w.-]+\.(png|jpe?g|webp|gif|svg)$/i;
+
+function templateImages(data: unknown): string[] {
+  const slides = (data as Presentation | null)?.slides;
+  if (!Array.isArray(slides)) return [];
+  return slides.flatMap(s => (s?.shapes ?? []).map(sh => sh?.imageSrc)
+    .filter((src): src is string => typeof src === 'string' && RE_TEMPLATE_IMAGE.test(src)));
+}
+
+// copiază imaginile unui șablon standard lângă el, doar pe cele care lipsesc
+function copyTemplateImages(resourceTemplatesDir: string, userTemplatesDir: string, jsonFile: string) {
+  const data = JSON.parse(fsSync.readFileSync(path.join(resourceTemplatesDir, jsonFile), 'utf8'));
+  for (const img of templateImages(data)) {
+    const src = path.join(resourceTemplatesDir, img);
+    const dest = path.join(userTemplatesDir, img);
+    if (fsSync.existsSync(src) && !fsSync.existsSync(dest)) fsSync.copyFileSync(src, dest);
+  }
+}
 
 // numele fișierului de resursă (ASCII) pentru un șablon implicit dat (acceptă și
 // numele vechi cu diacritice, NFC/NFD); null dacă șablonul NU e implicit
@@ -556,15 +663,34 @@ export function seedTemplatesIfNeeded(resourceTemplatesDir: string, userTemplate
   try {
     if (!fsSync.existsSync(userTemplatesDir)) fsSync.mkdirSync(userTemplatesDir, { recursive: true });
     if (!fsSync.existsSync(resourceTemplatesDir)) return;
+    // ce am livrat deja. Lipsă = instalare de dinainte de listă: acolo codul vechi
+    // recopia la fiecare pornire ce lipsea, deci cele standard sunt toate pe disc
+    // și le trecem în listă la prima trecere
+    const seededPath = path.join(userTemplatesDir, SEEDED_FILE);
+    let seeded: string[] = [];
+    let changed = false;
+    try {
+      const raw = JSON.parse(fsSync.readFileSync(seededPath, 'utf8'));
+      if (Array.isArray(raw)) seeded = raw.filter(x => typeof x === 'string');
+    } catch { changed = true; }
     for (const f of fsSync.readdirSync(resourceTemplatesDir)) {
-      if (!f.endsWith('.json')) continue;
+      if (!f.endsWith('.json') || f === SEEDED_FILE) continue;
       const dest = path.join(userTemplatesDir, f);
+      if (f === ORDER_FILE) {
+        if (!fsSync.existsSync(dest)) fsSync.copyFileSync(path.join(resourceTemplatesDir, f), dest);
+        continue;
+      }
+      if (seeded.includes(f)) continue; // livrat o dată: șters sau schimbat = decizia bisericii
+      seeded.push(f);
+      changed = true;
       if (fsSync.existsSync(dest)) continue;
       const legacy = LEGACY_SEED_NAMES[f];
       if (legacy && [legacy.normalize('NFC'), legacy.normalize('NFD')].some(n =>
         fsSync.existsSync(path.join(userTemplatesDir, n)))) continue;
       fsSync.copyFileSync(path.join(resourceTemplatesDir, f), dest);
+      copyTemplateImages(resourceTemplatesDir, userTemplatesDir, f);
     }
+    if (changed) fsSync.writeFileSync(seededPath, JSON.stringify(seeded, null, 1), 'utf8');
   } catch (err) {
     console.error('[Templates] seed failed:', err);
   }
@@ -588,7 +714,7 @@ async function writeOrder(userTemplatesDir: string, order: string[]): Promise<vo
 
 export async function listTemplates(userTemplatesDir: string): Promise<TemplateInfo[]> {
   try {
-    const files = (await fs.readdir(userTemplatesDir)).filter(f => f.endsWith('.json') && f !== ORDER_FILE);
+    const files = (await fs.readdir(userTemplatesDir)).filter(f => f.endsWith('.json') && f !== ORDER_FILE && f !== SEEDED_FILE);
     // ordinea salvată întâi, apoi necunoscutele alfabetic la coadă
     const order = await readOrder(userTemplatesDir);
     files.sort((a, b) => {
@@ -623,6 +749,12 @@ export async function loadTemplate(userTemplatesDir: string, file: string): Prom
   if (!/^[^/\\]+\.json$/.test(file)) throw new Error('Nume de șablon invalid.');
   const raw = JSON.parse(await fs.readFile(path.join(userTemplatesDir, file), 'utf8'));
   if (!Array.isArray(raw?.slides)) throw new Error('Șablon corupt.');
+  // imaginile livrate cu un șablon standard stau lângă el, cu numele simplu
+  for (const s of raw.slides as PresSlide[]) {
+    for (const sh of s?.shapes ?? []) {
+      if (typeof sh?.imageSrc === 'string' && RE_TEMPLATE_IMAGE.test(sh.imageSrc)) sh.imageSrc = path.join(userTemplatesDir, sh.imageSrc);
+    }
+  }
   return raw as Presentation;
 }
 
@@ -631,6 +763,7 @@ export async function saveTemplate(userTemplatesDir: string, name: string, data:
   // dacă se dă un fișier-țintă valid (suprascriere șablon existent — inclusiv cele
   // implicite cu nume ASCII), scriem EXACT peste el; altfel derivăm din nume
   const file = targetFile && /^[^/\\]+\.json$/.test(targetFile) ? targetFile : `${safe}.json`;
+  if (file === ORDER_FILE || file === SEEDED_FILE) throw new Error('Nume rezervat.');
   await fs.mkdir(userTemplatesDir, { recursive: true });
   await fs.writeFile(path.join(userTemplatesDir, file), JSON.stringify({ ...data, name: safe }, null, 1), 'utf8');
   const order = await readOrder(userTemplatesDir);
@@ -654,5 +787,6 @@ export async function resetBuiltinTemplate(resourceTemplatesDir: string, userTem
   const src = path.join(resourceTemplatesDir, ascii);
   if (!fsSync.existsSync(src)) throw new Error('Versiunea implicită nu mai e disponibilă.');
   await fs.copyFile(src, path.join(userTemplatesDir, file));
+  copyTemplateImages(resourceTemplatesDir, userTemplatesDir, ascii);
   return loadTemplate(userTemplatesDir, file);
 }

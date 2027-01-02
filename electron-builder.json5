@@ -36,10 +36,11 @@
     },
     {
       // șabloane standard de prezentare (Realtime) — copiate la pornire în
-      // userData/templates doar dacă lipsesc; cele custom nu sunt atinse
+      // userData/templates o singură dată; cele custom nu sunt atinse.
+      // Imaginile (png) sunt ale șabloanelor care le folosesc.
       "from": "templates",
       "to": "templates",
-      "filter": ["**/*.json"]
+      "filter": ["**/*.json", "**/*.png"]
     },
     {
       "from": "scripts/cornilescu.json",

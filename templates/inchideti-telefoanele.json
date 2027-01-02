@@ -1,0 +1,27 @@
+{
+ "name": "Închideți telefoanele",
+ "slides": [
+  {
+   "shapes": [
+    {
+     "x": 34.27,
+     "y": 12,
+     "w": 31.5,
+     "h": 56,
+     "html": "",
+     "imageSrc": "telefon-interzis.png",
+     "effect": "pulse",
+     "effectSize": "large"
+    },
+    {
+     "x": 5,
+     "y": 78,
+     "w": 90,
+     "h": 16,
+     "html": "<p style=\"text-align:center\"><span style=\"font-size:1.2em\">Vă rugăm închideți telefoanele mobile</span></p>",
+     "anchor": "middle"
+    }
+   ]
+  }
+ ]
+}

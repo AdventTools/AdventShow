@@ -1990,8 +1990,8 @@ app.whenReady().then(() => {
   // synchronous startup (window creation) finishes, so nothing is actually lost.
   setImmediate(() => {
     try {
-      // șabloanele standard se copiază în userData/templates DOAR dacă lipsesc —
-      // cele custom ale bisericii nu sunt atinse niciodată (supraviețuiesc la upgrade)
+      // șabloanele standard se copiază în userData/templates o singură dată —
+      // cele șterse sau schimbate de biserică nu revin (supraviețuiesc la upgrade)
       const resourceTemplates = [
         path.join(process.resourcesPath ?? '', 'templates'),
         path.join(process.env.APP_ROOT!, 'templates'),

@@ -3907,6 +3907,7 @@ select optgroup {
     overflow: hidden;
     color: #fff;
     line-height: 1.3;
+    container-type: inline-size; /* distanțele efectelor (cqw) după lățimea slide-ului */
 }
 .pres-shape {
     position: absolute;
@@ -4022,6 +4023,8 @@ select optgroup {
 }
 .pres-shape-focused { outline: 2px solid var(--accent) !important; }
 .pres-shape-img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+/* textul în care scrii stă pe loc; efectul revine când ieși din casetă */
+.pres-shape-inner:focus { animation: none !important; }
 
 /* setări fundal + culoare în footer-ul editorului */
 .pres-settings { display: flex; flex-direction: column; gap: 8px; min-width: 220px; }
@@ -4275,6 +4278,9 @@ select optgroup {
 .timer-zero-image img { height: 40px; max-width: 72px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); }
 .rt-preview-empty { background: #0a0a14; display: flex; align-items: center; justify-content: center; }
 .rt-preview-hint { color: var(--text-secondary); font-size: 3.4cqi; font-weight: 500; }
+/* mărimea textului după lățimea previzualizării (cqi pe .rt-preview însăși s-ar
+   calcula după fereastră: textul ieșea cu o treime mai mare decât pe ecran) */
+.rt-pv-slide { position: absolute; inset: 0; font-size: 3.2cqi; }
 .rt-pv-shape { position: absolute; line-height: 1.3; text-shadow: 0 0.2cqi 1cqi rgba(0 0 0 / 0.55); overflow: hidden; }
 .rt-pv-shape :where(p, ul, ol) { margin: 0; }
 .rt-preview-nav { display: flex; align-items: center; gap: 10px; justify-content: center; }

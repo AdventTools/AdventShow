@@ -119,7 +119,9 @@ import type {
     TemplateInfo,
     YouTubeEntry,
     MarimeProiectie,
+    PresEffect,
 } from './vite-env';
+import { PRES_EFFECTS, presEffectStyle } from './presEffects';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -8841,10 +8843,12 @@ function sanitizePresHtml(html: string): string {
     return tpl.innerHTML;
 }
 
-type BgChoice = { kind: 'preset'; css: string } | { kind: 'image'; path: string };
+// 'app' = transparent: fără fundalul din fișier, totul peste fundalul aplicației
+type BgChoice = { kind: 'preset'; css: string } | { kind: 'image'; path: string } | { kind: 'app' };
 
 function bgToPayload(bg: BgChoice, slide?: { bgColor?: string; bgGradient?: string; bgImage?: string }): ProjectionTextData['background'] {
     // alegerea explicită a userului bate fundalul venit din PPT
+    if (bg.kind === 'app') return null;
     if (bg.kind === 'image') return { type: 'image', value: bg.path };
     if (bg.css) return { type: 'gradient', value: bg.css };
     if (slide?.bgImage) return { type: 'image', value: slide.bgImage };
@@ -8899,8 +8903,10 @@ function ProjectionFontPicker({ value, onChange }: { value: string; onChange: (c
     );
 }
 
-function BackgroundPicker({ bg, onChange, existingLabel }: {
+function BackgroundPicker({ bg, onChange, existingLabel, appBgCss }: {
     bg: BgChoice; onChange: (b: BgChoice) => void; existingLabel?: string;
+    /** dat doar la prezentări: arată „Fără fundal", cu fundalul aplicației în pătrățel */
+    appBgCss?: string;
 }) {
     const t = useT();
     const resolvedExistingLabel = existingLabel ?? t('Fundalul aplicației');
@@ -8908,6 +8914,8 @@ function BackgroundPicker({ bg, onChange, existingLabel }: {
         const p = await window.electron.dialog.pickMedia('image');
         if (p) onChange({ kind: 'image', path: p });
     };
+    // fără „Fără fundal" în listă, alegerea lui înseamnă tot fundalul aplicației
+    const defaultActive = (bg.kind === 'preset' && bg.css === '') || (bg.kind === 'app' && appBgCss === undefined);
     return (
         <div className="field">
             <label className="timer-label">{t('Fundal')}</label>
@@ -8915,15 +8923,28 @@ function BackgroundPicker({ bg, onChange, existingLabel }: {
                 {/* fundal implicit al aplicației / existent din PPT */}
                 <button
                     type="button"
-                    className={`bg-card ${bg.kind === 'preset' && bg.css === '' ? 'active' : ''}`}
+                    className={`bg-card ${defaultActive ? 'active' : ''}`}
                     title={resolvedExistingLabel}
                     onClick={() => onChange({ kind: 'preset', css: '' })}
                 >
                     <span className="bg-card-swatch bg-card-default">
-                        {bg.kind === 'preset' && bg.css === '' && <span className="bg-card-check">✓</span>}
+                        {defaultActive && <span className="bg-card-check">✓</span>}
                     </span>
                     <span className="bg-card-name">{resolvedExistingLabel}</span>
                 </button>
+                {appBgCss !== undefined && (
+                    <button
+                        type="button"
+                        className={`bg-card ${bg.kind === 'app' ? 'active' : ''}`}
+                        title={t('Fără fundalul din fișier: textul și imaginile apar peste fundalul aplicației (imagine sau video)')}
+                        onClick={() => onChange({ kind: 'app' })}
+                    >
+                        <span className="bg-card-swatch" style={{ background: appBgCss }}>
+                            {bg.kind === 'app' && <span className="bg-card-check">✓</span>}
+                        </span>
+                        <span className="bg-card-name">{t('Fără fundal')}</span>
+                    </button>
+                )}
                 {/* culori / gradient predefinite */}
                 {BG_PRESETS.filter(p => p.css).map(p => {
                     const active = bg.kind === 'preset' && bg.css === p.css;
@@ -9152,14 +9173,18 @@ function MessagePanel() {
         setLoadedFile(file);
         setDirty(false);
         // fundalul vine implicit DIN fișier; resetăm orice alegere manuală anterioară
-        // ca să NU mascheze fundalul importat (cauza «litere albe pe alb»)
-        setBgChoice({ kind: 'preset', css: '' });
+        // ca să NU mascheze fundalul importat (cauza «litere albe pe alb»).
+        // Excepție: „Fără fundal", salvat în șablon, rămâne ales.
+        setBgChoice(p?.transparent ? { kind: 'app' } : { kind: 'preset', css: '' });
     };
 
     const slidePayload = useCallback((idx: number): ProjectionTextData => {
         const p = presRef.current!;
         const slide = p.slides[idx];
-        return { shapes: slide.shapes, background: bgToPayload(bgChoice, slide), textColor, fontFamily: fontFamily || undefined };
+        return {
+            shapes: slide.shapes, background: bgToPayload(bgChoice, slide), textColor,
+            fontFamily: fontFamily || undefined, slideKey: `${p.name}#${idx}`,
+        };
     }, [bgChoice, textColor, fontFamily]);
 
     const projectSlide = useCallback((idx: number, first: boolean) => {
@@ -9244,6 +9269,17 @@ function MessagePanel() {
     const bumpFont = (delta: number) => mutateShape(sh => {
         sh.fontScale = Math.max(0.4, Math.min(3, +( (sh.fontScale ?? 1) + delta ).toFixed(2)));
         if (sh.fontScale === 1) delete sh.fontScale;
+    });
+    // efectul casetei selectate; viteza „normal" și tăria „mediu" nu se scriu
+    const setEffect = (fx: PresEffect | '') => mutateShape(sh => {
+        if (fx) sh.effect = fx;
+        else { delete sh.effect; delete sh.effectSpeed; delete sh.effectSize; }
+    });
+    const setEffectSpeed = (v: string) => mutateShape(sh => {
+        if (v === 'slow' || v === 'fast') sh.effectSpeed = v; else delete sh.effectSpeed;
+    });
+    const setEffectSize = (v: string) => mutateShape(sh => {
+        if (v === 'small' || v === 'large') sh.effectSize = v; else delete sh.effectSize;
     });
     const addShape = () => {
         const p = presRef.current;
@@ -9569,18 +9605,21 @@ function MessagePanel() {
                         <label className="timer-label">{t('Previzualizare')}</label>
                         {presRef.current && slide ? (<>
                             <div className="rt-preview" style={{ background: canvasBgCss ?? projFallbackCss, color: textColor, fontFamily: fontFamily || undefined }}>
+                                <div className="rt-pv-slide">
                                 {slide.shapes.map((sh, i) => sh.imageSrc ? (
-                                    <div key={i} className="rt-pv-shape" style={{ left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%` }}>
+                                    <div key={`${presName}-${curSlide}-${i}`} className="rt-pv-shape" style={{ left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, height: `${sh.h}%`, ...presEffectStyle(sh) }}>
                                         <img src={`localfile://${encodeURI(sh.imageSrc)}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                                     </div>
                                 ) : (
-                                    <div key={i} className="rt-pv-shape" style={{
+                                    <div key={`${presName}-${curSlide}-${i}`} className="rt-pv-shape" style={{
+                                        ...presEffectStyle(sh),
                                         left: `${sh.x}%`, top: `${sh.y}%`, width: `${sh.w}%`, minHeight: `${sh.h}%`,
                                         ...(sh.fontScale ? { fontSize: `${sh.fontScale}em` } : {}),
                                         ...(sh.columns && sh.columns > 1 ? { columnCount: sh.columns, columnGap: '1.2em' } : {}),
                                         ...(sh.anchor ? { height: `${sh.h}%`, display: 'flex', flexDirection: 'column', justifyContent: sh.anchor === 'middle' ? 'center' : 'flex-end' } : {}),
                                     }} dangerouslySetInnerHTML={{ __html: sh.html }} />
                                 ))}
+                                </div>
                             </div>
                             <div className="rt-preview-nav">
                                 <button className="btn-sm" disabled={curSlide === 0} onClick={() => goSlide(curSlide - 1)}>‹</button>
@@ -9660,6 +9699,32 @@ function MessagePanel() {
                             <button className="pres-tb-btn" onMouseDown={e => { e.preventDefault(); bumpFont(0.15); }} disabled={focusedShape == null} title={t('Casetă: text mai mare')}>A+</button>
                             <button className="pres-tb-btn" onMouseDown={e => { e.preventDefault(); bumpFont(-0.15); }} disabled={focusedShape == null} title={t('Casetă: text mai mic')}>A−</button>
                             <span className="pres-toolbar-sep" />
+                            {/* efectul casetei selectate (text sau imagine) */}
+                            {(() => {
+                                const cur = focusedShape != null ? slide?.shapes[focusedShape] : undefined;
+                                return (<>
+                                    <select className="pres-tb-select" title={t('Efectul casetei selectate')} disabled={!cur}
+                                        value={cur?.effect ?? ''} onChange={e => setEffect(e.target.value as PresEffect | '')}>
+                                        <option value="">{t('Fără efect')}</option>
+                                        {PRES_EFFECTS.map(fx => <option key={fx.id} value={fx.id}>{t(fx.label)}</option>)}
+                                    </select>
+                                    {cur?.effect && (<>
+                                        <select className="pres-tb-select" title={t('Viteza efectului')}
+                                            value={cur.effectSpeed ?? ''} onChange={e => setEffectSpeed(e.target.value)}>
+                                            <option value="slow">{t('Lent')}</option>
+                                            <option value="">{t('Normal')}</option>
+                                            <option value="fast">{t('Rapid')}</option>
+                                        </select>
+                                        <select className="pres-tb-select" title={t('Cât de tare se vede efectul')}
+                                            value={cur.effectSize ?? ''} onChange={e => setEffectSize(e.target.value)}>
+                                            <option value="small">{t('Puțin')}</option>
+                                            <option value="">{t('Mediu')}</option>
+                                            <option value="large">{t('Mult')}</option>
+                                        </select>
+                                    </>)}
+                                </>);
+                            })()}
+                            <span className="pres-toolbar-sep" />
                             {/* casete */}
                             <button className="pres-tb-btn" onMouseDown={e => { e.preventDefault(); addShape(); }} title={t('Casetă de text nouă')}><Plus className="icon-xs" /></button>
                             <button className="pres-tb-btn" onMouseDown={e => { e.preventDefault(); duplicateShape(); }} disabled={focusedShape == null} title={t('Duplică caseta')}><Copy className="icon-xs" /></button>
@@ -9724,6 +9789,7 @@ function MessagePanel() {
                                             src={`localfile://${encodeURI(sh.imageSrc)}`}
                                             alt=""
                                             draggable={false}
+                                            style={presEffectStyle(sh)}
                                         />
                                     ) : (
                                         <div
@@ -9731,6 +9797,7 @@ function MessagePanel() {
                                             contentEditable
                                             suppressContentEditableWarning
                                             style={{
+                                                ...presEffectStyle(sh),
                                                 ...(sh.fontScale ? { fontSize: `${sh.fontScale}em` } : {}),
                                                 ...(sh.columns && sh.columns > 1 ? { columnCount: sh.columns, columnGap: '1.2em' } : {}),
                                                 ...(sh.anchor ? { display: 'flex', flexDirection: 'column', justifyContent: sh.anchor === 'middle' ? 'center' : 'flex-end', height: '100%' } : {}),
@@ -9772,7 +9839,17 @@ function MessagePanel() {
                             <BackgroundPicker
                                 bg={bgChoice}
                                 existingLabel={t('Existent')}
-                                onChange={b => { setBgChoice(b); if (presProjected) setTimeout(() => projectSlide(curSlide, false), 0); }}
+                                appBgCss={projFallbackCss}
+                                onChange={b => {
+                                    setBgChoice(b);
+                                    // „Fără fundal" se ține minte în șablon; celelalte fundaluri nu
+                                    const p = presRef.current;
+                                    if (p && (b.kind === 'app') !== !!p.transparent) {
+                                        if (b.kind === 'app') p.transparent = true; else delete p.transparent;
+                                        setDirty(true);
+                                    }
+                                    if (presProjected) setTimeout(() => projectSlide(curSlide, false), 0);
+                                }}
                             />
                             <div className="field">
                                 <label className="timer-label">{t('Culoare text')}</label>

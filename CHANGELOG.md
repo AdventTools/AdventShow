@@ -16,6 +16,9 @@
 - În Setări, paginile Ecran și text și Fundal arată sus cum iese proiecția pe ecranul mare, cu un imn sau un verset la alegere; se schimbă pe loc când modificați culori, fonturi, mărimea textului sau fundalul.
 - Setările se pot salva într-un fișier și încărca pe alt calculator (Setări → Biserica → Copie de siguranță): culorile, fonturile, mărimile, fundalurile cu imaginile lor, volumul acompaniamentului, tema, limba și datele bisericii. Ecranele, ieșirea sunetului și parola rămân cele ale fiecărui calculator; dacă lipsește un videoclip de fundal, aplicația spune care și păstrează fundalul de până atunci.
 - Anunțurile importante de la autori stau pe ecran cât au cerut autorii înainte să apară „Am citit”: până acum timpul se oprea la 10 minute și, după fiecare verificare a mesajelor, unele secunde se numărau de două ori. Un astfel de anunț dispare singur la două săptămâni după ce a apărut prima oară, chiar dacă timpul cerut nu s-a împlinit.
+- La Anunțuri → Prezentare, fiecare casetă (text sau imagine) poate avea un efect: Puls, Apare încet, Plutește sau Clipește rar, cu viteza (lent, normal, rapid) și cât de tare se vede (puțin, mediu, mult), alese din bara editorului. Pulsul dintr-un PowerPoint importat se păstrează, iar alte animații de intrare devin „Apare încet”. Fundalul „Fără fundal” lasă doar textul și imaginile peste fundalul aplicației (imagine sau video), iar imaginile PNG își păstrează transparența; alegerea rămâne salvată în șablon.
+- Șablon nou, „Închideți telefoanele”, cu semnul de telefon interzis care pulsează peste fundalul bisericii. Se poate modifica, duplica sau șterge; un șablon implicit șters sau schimbat nu mai revine la repornire și nici la actualizare.
+- Previzualizarea prezentării din Anunțuri arată textul la mărimea de pe ecran; până acum îl arăta cu aproape o treime mai mare.
 
 ---
 
