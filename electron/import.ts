@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import path from 'node:path';
 import * as CFB from 'cfb';
 import { parseStringPromise } from 'xml2js';
-import { bulkInsertHymns, getDb, HymnImportData } from './db';
+import { bulkInsertHymns, getDb, type HymnImportData } from './db';
 import { copieOficiala, indexOficial } from './copieOficiala';
 
 // ─────────────────────────────────────────────────────────────────────────────
